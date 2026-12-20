@@ -122,8 +122,22 @@ jobs:
       # baseline profile, the test suite and lint could all break without a
       # single red build.
 
+      # The failure lines are also re-emitted as annotations: the raw log
+      # lives on a storage host that is not reachable from every environment,
+      # and "exit code 1" alone sends you digging for a compiler message.
       - name: Unit tests (prod debug)
-        run: ./gradlew testProdDebugUnitTest
+        run: |
+          set -o pipefail
+          ./gradlew testProdDebugUnitTest 2>&1 | tee /tmp/unit-tests.log && exit 0
+          {
+            echo '## Unit test failure'
+            echo '```'
+            grep -E '^e: |^FAILURE:|What went wrong| FAILED$|error: |Exception|AssertionError|Could not resolve|Unresolved' /tmp/unit-tests.log | head -60
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          grep -E '^e: |^FAILURE:|What went wrong| FAILED$|error: |Exception|AssertionError|Could not resolve|Unresolved' /tmp/unit-tests.log \
+            | head -30 | cut -c1-400 | sed 's/^/::error::[unit-tests] /' || true
+          exit 1
 
       # The instrumented (device) tests are the only coverage for the native
       # paths — the encoder JNI, and now SQLCipher's plaintext upgrade — because
