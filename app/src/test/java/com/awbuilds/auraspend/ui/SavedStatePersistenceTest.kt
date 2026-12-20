@@ -1,14 +1,9 @@
 package com.awbuilds.auraspend.ui
 
 import androidx.lifecycle.SavedStateHandle
+import com.awbuilds.auraspend.NoopTransactionRepository
 import com.awbuilds.auraspend.TestApplication
-import com.awbuilds.auraspend.TestTransactionRepositoryDefaults
-import com.awbuilds.auraspend.domain.model.Budget
 import com.awbuilds.auraspend.domain.model.BudgetPeriod
-import com.awbuilds.auraspend.domain.model.Category
-import com.awbuilds.auraspend.domain.model.SavingsGoal
-import com.awbuilds.auraspend.domain.model.Subscription
-import com.awbuilds.auraspend.domain.model.Transaction
 import com.awbuilds.auraspend.domain.model.TransactionType
 import com.awbuilds.auraspend.domain.usecase.ClassifyMessageUseCase
 import com.awbuilds.auraspend.domain.usecase.SaveTransactionUseCase
@@ -18,8 +13,6 @@ import com.awbuilds.auraspend.ui.classification.ClassificationViewIntent
 import com.awbuilds.auraspend.ui.classification.ClassificationViewModel
 import com.awbuilds.auraspend.ui.classification.MainDispatcherRule
 import com.awbuilds.auraspend.ui.transaction.TransactionListViewModel
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.flowOf
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -52,7 +45,7 @@ class SavedStatePersistenceTest {
     @get:Rule
     val mainDispatcherRule = MainDispatcherRule()
 
-    private val repository = NoopRepository()
+    private val repository = NoopTransactionRepository()
 
     @Test
     fun `activity list filter survives process death`() {
@@ -144,41 +137,4 @@ class SavedStatePersistenceTest {
         savedStateHandle = handle,
     )
 
-    /**
-     * Implements the list-returning and write methods the ViewModels could
-     * touch; the aggregates come from [TestTransactionRepositoryDefaults]. No
-     * test here collects a stream that reads from it — the persistence
-     * collectors only ever touch the handle.
-     */
-    private class NoopRepository : TestTransactionRepositoryDefaults {
-        override fun getAllTransactions(): Flow<List<Transaction>> = flowOf(emptyList())
-        override suspend fun getTransactionById(id: String): Transaction? = null
-        override fun getTransactionsInRange(start: Long, end: Long): Flow<List<Transaction>> =
-            flowOf(emptyList())
-
-        override fun getTransactionsByCategory(categoryId: String): Flow<List<Transaction>> =
-            flowOf(emptyList())
-
-        override fun getRecurringTransactions(): Flow<List<Transaction>> = flowOf(emptyList())
-        override suspend fun saveTransaction(transaction: Transaction) = Unit
-        override suspend fun saveTransactions(transactions: List<Transaction>) = Unit
-        override suspend fun deleteTransaction(id: String) = Unit
-        override fun getAllCategories(): Flow<List<Category>> = flowOf(emptyList())
-        override suspend fun getCategoryById(id: String): Category? = null
-        override suspend fun saveCategory(category: Category) = Unit
-        override suspend fun saveCategories(categories: List<Category>) = Unit
-        override suspend fun deleteCategory(id: String) = Unit
-        override fun getAllBudgets(): Flow<List<Budget>> = flowOf(emptyList())
-        override suspend fun getBudgetByCategory(categoryId: String): Budget? = null
-        override suspend fun saveBudget(budget: Budget) = Unit
-        override suspend fun updateBudgetSpent(categoryId: String, spent: Double) = Unit
-        override suspend fun deleteBudget(budgetId: String) = Unit
-        override fun getAllSavingsGoals(): Flow<List<SavingsGoal>> = flowOf(emptyList())
-        override suspend fun saveSavingsGoal(goal: SavingsGoal) = Unit
-        override suspend fun deleteSavingsGoal(goalId: String) = Unit
-        override suspend fun updateSavingsGoal(goal: SavingsGoal) = Unit
-        override fun getActiveSubscriptions(): Flow<List<Subscription>> = flowOf(emptyList())
-        override suspend fun saveSubscription(subscription: Subscription) = Unit
-        override suspend fun deleteSubscription(id: String, active: Boolean) = Unit
-    }
 }
