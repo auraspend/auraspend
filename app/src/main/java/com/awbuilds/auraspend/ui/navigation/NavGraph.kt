@@ -12,8 +12,10 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.CreationExtras
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
@@ -146,9 +148,13 @@ object Routes {
  * the back stack.
  */
 private inline fun <reified VM : ViewModel> factoryOf(
-    crossinline create: () -> VM
+    crossinline create: (CreationExtras) -> VM
 ): ViewModelProvider.Factory = viewModelFactory {
-    initializer { create() }
+    // `initializer`'s receiver is the NavBackStackEntry's CreationExtras, so a
+    // ViewModel can call `extras.createSavedStateHandle()` to persist
+    // filter/draft/form state across process death. Destinations that do not
+    // need it ignore the parameter.
+    initializer { create(this) }
 }
 
 private fun NavHostController.navigateToTab(route: String) {
@@ -273,7 +279,7 @@ fun AuraSpendNavHost(
 
             composable(Routes.HOME) {
                 val dashboardViewModel = viewModel<DashboardViewModel>(
-                    factory = factoryOf {
+                    factory = factoryOf { _ ->
                         DashboardViewModel(
                             repository = repository,
                             unrecognizedSms = (context.applicationContext as? AuraSpendApp)?.unrecognizedSms
@@ -313,8 +319,13 @@ fun AuraSpendNavHost(
                     ?.takeIf { it.isNotBlank() }
                 val initialQuery = entry.arguments?.getString("query").orEmpty()
                 val viewModel = viewModel<TransactionListViewModel>(
-                    factory = factoryOf {
-                        TransactionListViewModel(repository, initialCategoryId, initialQuery)
+                    factory = factoryOf { extras ->
+                        TransactionListViewModel(
+                            repository,
+                            initialCategoryId,
+                            initialQuery,
+                            extras.createSavedStateHandle()
+                        )
                     }
                 )
                 val categories by repository.getAllCategories()
@@ -398,14 +409,15 @@ fun AuraSpendNavHost(
                 val categories by repository.getAllCategories()
                     .collectAsState(initial = emptyList())
                 val viewModel = viewModel<ClassificationViewModel>(
-                    factory = factoryOf {
+                    factory = factoryOf { extras ->
                         ClassificationViewModel(
                             classifyMessageUseCase = ClassifyMessageUseCase(),
                             saveTransactionUseCase = SaveTransactionUseCase(repository),
                             // applicationContext, not the Activity: this ViewModel is now
                             // retained across configuration changes, so holding the Activity
                             // would leak it for as long as the screen is in the back stack.
-                            context = context.applicationContext
+                            context = context.applicationContext,
+                            savedStateHandle = extras.createSavedStateHandle()
                         )
                     }
                 )
@@ -422,7 +434,9 @@ fun AuraSpendNavHost(
 
             composable(Routes.BUDGETS) {
                 val viewModel = viewModel<BudgetViewModel>(
-                    factory = factoryOf { BudgetViewModel(repository) }
+                    factory = factoryOf { extras ->
+                        BudgetViewModel(repository, extras.createSavedStateHandle())
+                    }
                 )
                 BudgetScreen(
                     viewModel = viewModel,
@@ -462,7 +476,7 @@ fun AuraSpendNavHost(
                 val transactionId = entry.arguments?.getString("transactionId") ?: return@composable
                 val app = context.applicationContext as? AuraSpendApp
                 val viewModel = viewModel<TransactionDetailViewModel>(
-                    factory = factoryOf {
+                    factory = factoryOf { _ ->
                         TransactionDetailViewModel(
                             transactionId = transactionId,
                             repository = repository,

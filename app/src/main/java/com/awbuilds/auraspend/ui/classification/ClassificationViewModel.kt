@@ -9,6 +9,7 @@ import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.awbuilds.auraspend.AuraSpendApp
@@ -56,11 +57,47 @@ import java.time.LocalDateTime
 class ClassificationViewModel(
     private val classifyMessageUseCase: ClassifyMessageUseCase,
     private val saveTransactionUseCase: SaveTransactionUseCase,
-    private val context: Context
+    private val context: Context,
+    // The manual-entry draft (category, amount, note, merchant, type, toggle)
+    // is written back to this handle on every change, so a process death
+    // mid-form does not lose what the user typed. The default keeps direct
+    // construction (tests) working without a handle.
+    private val savedStateHandle: SavedStateHandle = SavedStateHandle()
 ) : ViewModel() {
 
-    private val _state = MutableStateFlow(ClassificationViewState())
+    private val _state = MutableStateFlow(
+        // Start from the view-state defaults, then overlay whatever a previous
+        // process saved. Fields we do not persist (queue, AI model state) stay
+        // at their defaults and are re-populated by the observers in init.
+        ClassificationViewState().let { defaults ->
+            defaults.copy(
+                selectedCategoryId = savedStateHandle.get<String>(KEY_SELECTED_CATEGORY)
+                    ?: defaults.selectedCategoryId,
+                manualAmount = savedStateHandle.get<String>(KEY_MANUAL_AMOUNT)
+                    ?: defaults.manualAmount,
+                manualNote = savedStateHandle.get<String>(KEY_MANUAL_NOTE)
+                    ?: defaults.manualNote,
+                manualMerchant = savedStateHandle.get<String>(KEY_MANUAL_MERCHANT)
+                    ?: defaults.manualMerchant,
+                manualType = savedStateHandle.get<String>(KEY_MANUAL_TYPE)
+                    ?.let { name -> TransactionType.entries.firstOrNull { it.name == name } }
+                    ?: defaults.manualType,
+                useManualEntry = savedStateHandle.get<Boolean>(KEY_USE_MANUAL_ENTRY)
+                    ?: defaults.useManualEntry,
+            )
+        }
+    )
     val state: StateFlow<ClassificationViewState> = _state.asStateFlow()
+
+    /** The draft fields that must survive process death, projected for change detection. */
+    private data class ManualDraft(
+        val categoryId: String,
+        val amount: String,
+        val note: String,
+        val merchant: String,
+        val type: String,
+        val useManualEntry: Boolean,
+    )
 
     /**
      * One-shot results of a triage gesture.
@@ -93,6 +130,31 @@ class ClassificationViewModel(
 
         if (!ModelDownloadManager.hasConsent(context) && !ModelDownloadManager.hasModel(context)) {
             _state.update { it.copy(consentRequired = true) }
+        }
+
+        // Persist only the manual-entry draft: the projection keeps queue and
+        // AI-model emissions from rewriting the handle on every tick.
+        viewModelScope.launch {
+            _state
+                .map { s ->
+                    ManualDraft(
+                        categoryId = s.selectedCategoryId,
+                        amount = s.manualAmount,
+                        note = s.manualNote,
+                        merchant = s.manualMerchant,
+                        type = s.manualType.name,
+                        useManualEntry = s.useManualEntry,
+                    )
+                }
+                .distinctUntilChanged()
+                .collect { draft ->
+                    savedStateHandle[KEY_SELECTED_CATEGORY] = draft.categoryId
+                    savedStateHandle[KEY_MANUAL_AMOUNT] = draft.amount
+                    savedStateHandle[KEY_MANUAL_NOTE] = draft.note
+                    savedStateHandle[KEY_MANUAL_MERCHANT] = draft.merchant
+                    savedStateHandle[KEY_MANUAL_TYPE] = draft.type
+                    savedStateHandle[KEY_USE_MANUAL_ENTRY] = draft.useManualEntry
+                }
         }
     }
 
@@ -618,3 +680,12 @@ class ClassificationViewModel(
 }
 
 private const val TAG = "ClassificationViewModel"
+
+// SavedStateHandle keys for the manual-entry draft. Prefixed so they can never
+// collide with any navigation argument carried in the entry's default args.
+private const val KEY_SELECTED_CATEGORY = "classification.draft.category"
+private const val KEY_MANUAL_AMOUNT = "classification.draft.amount"
+private const val KEY_MANUAL_NOTE = "classification.draft.note"
+private const val KEY_MANUAL_MERCHANT = "classification.draft.merchant"
+private const val KEY_MANUAL_TYPE = "classification.draft.type"
+private const val KEY_USE_MANUAL_ENTRY = "classification.draft.use_manual"

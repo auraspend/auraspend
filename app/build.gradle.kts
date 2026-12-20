@@ -247,6 +247,8 @@ dependencies {
     implementation(libs.androidx.lifecycle.runtime.ktx)
     // viewModel() + ViewModelStoreOwner-scoped factories (survives rotation).
     implementation(libs.androidx.lifecycle.viewmodel.compose)
+    // createSavedStateHandle(): filters/drafts survive process death.
+    implementation(libs.androidx.lifecycle.viewmodel.savedstate)
     // Foreground/background process detection for background classification.
     implementation(libs.androidx.lifecycle.process)
     implementation(libs.androidx.lifecycle.runtime.compose)
