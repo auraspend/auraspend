@@ -4,6 +4,9 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.ksp)
     alias(libs.plugins.kotlin.compose)
+    // Coverage instrumentation for the unit-test suite; the XML report is
+    // generated and uploaded by pr_check.yml after testProdDebugUnitTest.
+    alias(libs.plugins.kover)
 }
 
 // Release signing credentials live in secrets.properties (gitignored). The file is optional:

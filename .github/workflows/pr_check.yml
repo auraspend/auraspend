@@ -122,22 +122,28 @@ jobs:
       # baseline profile, the test suite and lint could all break without a
       # single red build.
 
-      # The failure lines are also re-emitted as annotations: the raw log
-      # lives on a storage host that is not reachable from every environment,
-      # and "exit code 1" alone sends you digging for a compiler message.
+      # The failure lines are re-emitted as annotations by ci_gradle.sh: the
+      # raw log lives on a storage host that is not reachable from every
+      # environment, and "exit code 1" alone sends you digging for a compiler
+      # message.
       - name: Unit tests (prod debug)
-        run: |
-          set -o pipefail
-          ./gradlew testProdDebugUnitTest 2>&1 | tee /tmp/unit-tests.log && exit 0
-          {
-            echo '## Unit test failure'
-            echo '```'
-            grep -E '^e: |^FAILURE:|What went wrong| FAILED$|error: |Exception|AssertionError|Could not resolve|Unresolved' /tmp/unit-tests.log | head -60
-            echo '```'
-          } >> "$GITHUB_STEP_SUMMARY"
-          grep -E '^e: |^FAILURE:|What went wrong| FAILED$|error: |Exception|AssertionError|Could not resolve|Unresolved' /tmp/unit-tests.log \
-            | head -30 | cut -c1-400 | sed 's/^/::error::[unit-tests] /' || true
-          exit 1
+        run: ./tools/ci_gradle.sh testProdDebugUnitTest
+
+      # Kover instruments the test run above; this materialises the XML/HTML
+      # report from it and uploads it, so coverage is visible per PR without
+      # anyone running a report locally. No threshold yet — the baseline is
+      # not established, and a number nobody agreed to is a number that gets
+      # lowered.
+      - name: Coverage report (Kover)
+        run: ./tools/ci_gradle.sh :app:koverXmlReportProdDebug
+
+      - name: Upload coverage report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-report
+          path: app/build/reports/kover/
+          if-no-files-found: ignore
 
       # The instrumented (device) tests are the only coverage for the native
       # paths — the encoder JNI, and now SQLCipher's plaintext upgrade — because
@@ -265,4 +271,102 @@ jobs:
           path: |
             app/build/reports/lint-results-*.html
             app/build/reports/lint-results-*.xml
+          if-no-files-found: ignore
+
+  # The suite that proves the app is actually drivable: onboarding, home,
+  # quick add, activity, plan, insights, settings, categories, theme,
+  # currency, app lock, smart add, review queue and delete-data — against a
+  # real emulator, with demo data seeded through the app's own instrumentation
+  # (tools/run_maestro.sh). Unit tests cannot see a permission dialog, a
+  # locale-dependent rupee grouping, or a flow that cannot be tapped.
+  #
+  # Skipped for PRs that cannot change what the suite sees (docs, site,
+  # workflow-only edits) — same fail-open rule as the release gates: an
+  # unreadable file list runs the suite rather than skipping it.
+  maestro:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Check whether the suite can be affected
+        id: gate
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          files="$(gh pr view "${{ github.event.pull_request.number }}" \
+                     --json files --jq '.files[].path' 2>/dev/null || true)"
+          if [ -z "$files" ]; then
+            echo "::warning::could not read the PR file list — running Maestro"
+            echo "run=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if printf '%s\n' "$files" | grep -qE \
+              '^(app/|build\.gradle\.kts|settings\.gradle\.kts|gradle/|\.maestro/|\.github/workflows/pr_check\.yml$|tools/(run_maestro|ci_maestro)\.sh)'; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Set up JDK 17
+        if: steps.gate.outputs.run == 'true'
+        uses: actions/setup-java@v5
+        with:
+          java-version: 17
+          distribution: 'temurin'
+
+      - name: Setup Gradle
+        if: steps.gate.outputs.run == 'true'
+        uses: gradle/actions/setup-gradle@v6
+
+      - name: Cache Gradle distributions
+        if: steps.gate.outputs.run == 'true'
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/wrapper/dists
+          key: ${{ runner.os }}-gradle-wrapper-${{ hashFiles('gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: |
+            ${{ runner.os }}-gradle-wrapper-
+
+      # Same platform as the build job: the suite assembles the app itself
+      # (run_maestro.sh builds the APK and the instrumentation seeder), and
+      # compileSdk is 37.
+      - name: Accept SDK licenses & install platform 37
+        if: steps.gate.outputs.run == 'true'
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" "build-tools;36.0.0" > /dev/null
+
+      - name: Enable KVM for the emulator
+        if: steps.gate.outputs.run == 'true'
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Install Maestro
+        if: steps.gate.outputs.run == 'true'
+        run: |
+          curl -Ls https://get.maestro.mobile.dev | bash
+          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+
+      - name: Run the Maestro suite
+        if: steps.gate.outputs.run == 'true'
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          disable-animations: true
+          emulator-options: -no-snapshot -no-window -no-audio -no-boot-anim -camera-back none -gpu swiftshader_indirect
+          script: ./tools/ci_maestro.sh
+
+      - name: Upload Maestro results
+        if: always() && steps.gate.outputs.run == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: maestro-results
+          path: ~/.maestro/tests
           if-no-files-found: ignore

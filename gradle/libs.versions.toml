@@ -9,6 +9,8 @@ kotlin = "2.2.10"
 # (1.9.0) so the test artefact cannot drag a second one onto the classpath.
 kotlinxCoroutines = "1.9.0"
 ksp = "2.2.10-2.0.2"
+# Code coverage for the unit-test suite; report task wired into pr_check.
+kover = "0.9.11"
 
 composeBom = "2026.09.00"
 coreKtx = "1.19.0"
@@ -124,3 +126,4 @@ android-application = { id = "com.android.application", version.ref = "agp" }
 android-library = { id = "com.android.library", version.ref = "agp" }
 kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
 ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
+kover = { id = "org.jetbrains.kotlinx.kover", version.ref = "kover" }
