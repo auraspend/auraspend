@@ -353,6 +353,14 @@ jobs:
           curl -Ls https://get.maestro.mobile.dev | bash
           echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
 
+      # Built in a plain step, not inside the emulator action's script: the
+      # suite launches the app in its first flow, so the APKs have to exist
+      # before run_maestro.sh starts — and Gradle runs in a clean environment
+      # where a failure annotates like every other build step.
+      - name: Build the APKs for the suite
+        if: steps.gate.outputs.run == 'true'
+        run: ./tools/ci_gradle.sh :app:assembleDevDebug :app:assembleDevDebugAndroidTest
+
       - name: Run the Maestro suite
         if: steps.gate.outputs.run == 'true'
         uses: reactivecircus/android-emulator-runner@v2
@@ -361,13 +369,7 @@ jobs:
           arch: x86_64
           disable-animations: true
           emulator-options: -no-snapshot -no-window -no-audio -no-boot-anim -camera-back none -gpu swiftshader_indirect
-          # The suite launches the app in its first flow, so the APK has to be
-          # on the device before run_maestro.sh starts — on a fresh emulator
-          # there is nothing to launch. The build goes through ci_gradle.sh so
-          # a compile failure annotates instead of dying anonymously inside
-          # the seeding step.
           script: |
-            ./tools/ci_gradle.sh :app:assembleDevDebug :app:assembleDevDebugAndroidTest
             adb install -r app/build/outputs/apk/dev/debug/app-dev-debug.apk \
               || { echo "::error::[maestro] could not install the dev APK (emulator up? adb: $(adb devices | tr '\n' ' '))"; exit 1; }
             adb install -r app/build/outputs/apk/androidTest/dev/debug/app-dev-debug-androidTest.apk \
