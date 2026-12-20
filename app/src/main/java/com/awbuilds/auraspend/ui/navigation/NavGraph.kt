@@ -34,6 +34,7 @@ import com.awbuilds.auraspend.data.classification.BackgroundClassificationCoordi
 import com.awbuilds.auraspend.data.classification.DuplicateDetector
 import com.awbuilds.auraspend.core.boundary
 import com.awbuilds.auraspend.core.boundaryOrNull
+import com.awbuilds.auraspend.data.local.BackupCrypto
 import com.awbuilds.auraspend.data.local.BackupSerializer
 import com.awbuilds.auraspend.data.local.CsvManager
 import com.awbuilds.auraspend.domain.model.Transaction
@@ -50,6 +51,8 @@ import com.awbuilds.auraspend.ui.classification.UnrecognizedSmsScreen
 import com.awbuilds.auraspend.ui.classification.ClassificationViewIntent
 import com.awbuilds.auraspend.ui.classification.ClassificationViewModel
 import com.awbuilds.auraspend.ui.core.AuraAppChrome
+import com.awbuilds.auraspend.ui.core.BackupPasswordDialog
+import com.awbuilds.auraspend.ui.core.BackupPasswordMode
 import com.awbuilds.auraspend.ui.core.TopLevelDestination
 import com.awbuilds.auraspend.ui.core.UiError
 import com.awbuilds.auraspend.ui.core.isNotificationPermissionNeeded
@@ -582,9 +585,37 @@ private fun OnboardingFlow(
     val signInFailedMessage = stringResource(R.string.onboarding_restore_signin_failed)
     val noBackupMessage = stringResource(R.string.onboarding_restore_no_backup)
     val restoreFailedMessage = stringResource(R.string.onboarding_restore_failed)
+    val wrongPasswordMessage = stringResource(R.string.restore_password_wrong)
 
     var isRestoring by remember { mutableStateOf(false) }
     var restoreError by remember { mutableStateOf<String?>(null) }
+
+    // An encrypted payload waits here while its password is typed; the dialog
+    // below owns the prompt, this owns the payload. Legacy plaintext backups
+    // never land here — they restore exactly as they did before encryption.
+    var pendingRestorePayload by remember { mutableStateOf<String?>(null) }
+    var restorePasswordError by remember { mutableStateOf<String?>(null) }
+    var unlockBusy by remember { mutableStateOf(false) }
+
+    /**
+     * The atomic replace, from an already-plaintext payload: deserialize,
+     * replace every table in one transaction, then mark onboarding complete.
+     * Returns null on success or the message to show on failure.
+     */
+    val applyRestoredBackup: suspend (String) -> String? = { payload ->
+        // Every step below is a boundary: a malformed backup, a revoked Drive
+        // grant or a full disk must leave the user on onboarding with a message,
+        // never a crash. BackupRestoreManager applies the whole replace inside a
+        // single Room transaction, so a failure leaves the database untouched.
+        val backup = boundaryOrNull("DriveRestore") { BackupSerializer.deserialize(payload) }
+        val summary = backup?.let { app.backupRestoreManager.restore(it) }
+        if (summary == null) {
+            restoreFailedMessage
+        } else {
+            prefs.edit().putBoolean("onboarding_completed", true).apply()
+            null
+        }
+    }
 
     val signInLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.StartActivityForResult()
@@ -597,32 +628,28 @@ private fun OnboardingFlow(
             }
 
             isRestoring = true
-            // Every step below is a boundary: a malformed backup, a revoked Drive
-            // grant or a full disk must leave the user on onboarding with a message,
-            // never a crash. BackupRestoreManager applies the whole replace inside a
-            // single Room transaction, so a failure leaves the database untouched.
-            val errorMessage: String? = run {
-                val json = boundaryOrNull("DriveRestore") { driveSyncManager.restoreLocalData() }
-                when {
-                    json == null -> noBackupMessage
-                    else -> {
-                        val backup = boundaryOrNull("DriveRestore") { BackupSerializer.deserialize(json) }
-                        val summary = backup?.let { app.backupRestoreManager.restore(it) }
-                        when {
-                            summary == null -> restoreFailedMessage
-                            else -> {
-                                prefs.edit().putBoolean("onboarding_completed", true).apply()
-                                null
-                            }
-                        }
+            val payload = boundaryOrNull("DriveRestore") { driveSyncManager.restoreLocalData() }
+            when {
+                payload == null -> {
+                    isRestoring = false
+                    restoreError = noBackupMessage
+                }
+                BackupCrypto.isEncrypted(payload) -> {
+                    // Pause for the password; isRestoring drops so the dialog is
+                    // not fighting the full-screen spinner for the screen.
+                    isRestoring = false
+                    restorePasswordError = null
+                    pendingRestorePayload = payload
+                }
+                else -> {
+                    val errorMessage = applyRestoredBackup(payload)
+                    isRestoring = false
+                    if (errorMessage != null) {
+                        restoreError = errorMessage
+                    } else {
+                        onFinished()
                     }
                 }
-            }
-            isRestoring = false
-            if (errorMessage != null) {
-                restoreError = errorMessage
-            } else {
-                onFinished()
             }
         }
     }
@@ -636,6 +663,44 @@ private fun OnboardingFlow(
         restoreError = restoreError,
         onRestoreErrorDismissed = { restoreError = null }
     )
+
+    pendingRestorePayload?.let { payload ->
+        BackupPasswordDialog(
+            mode = BackupPasswordMode.UNLOCK,
+            confirmLabel = stringResource(R.string.action_restore),
+            busy = unlockBusy,
+            error = restorePasswordError,
+            onConfirm = { password ->
+                unlockBusy = true
+                scope.launch {
+                    // PBKDF2 at production iterations is ~1s of CPU; keep it off
+                    // the main thread or the dialog janks while it verifies.
+                    val decrypted = withContext(Dispatchers.IO) {
+                        BackupCrypto.decrypt(payload, password)
+                    }
+                    unlockBusy = false
+                    if (decrypted == null) {
+                        restorePasswordError = wrongPasswordMessage
+                    } else {
+                        pendingRestorePayload = null
+                        restorePasswordError = null
+                        isRestoring = true
+                        val errorMessage = applyRestoredBackup(decrypted)
+                        isRestoring = false
+                        if (errorMessage != null) {
+                            restoreError = errorMessage
+                        } else {
+                            onFinished()
+                        }
+                    }
+                }
+            },
+            onDismiss = {
+                pendingRestorePayload = null
+                restorePasswordError = null
+            }
+        )
+    }
 }
 
 /** Settings keeps its own side effects (CSV, AI model, auto-detect) here. */
@@ -683,30 +748,39 @@ private fun SettingsDestination(
     val noBackupMessage = stringResource(R.string.onboarding_restore_no_backup)
     val restoreFailedMessage = stringResource(R.string.onboarding_restore_failed)
     val restoreDoneTemplate = stringResource(R.string.onboarding_restore_success)
+    val wrongPasswordMessage = stringResource(R.string.restore_password_wrong)
 
     var driveBusy by remember { mutableStateOf(false) }
     var pendingDriveAction by remember { mutableStateOf<DriveAction?>(null) }
 
-    val runDriveBackup: suspend () -> Unit = {
+    // Password dialog states: CREATE gates every new backup, UNLOCK pauses an
+    // encrypted restore between download and decrypt. Legacy plaintext backups
+    // skip both — isEncrypted is false and they restore as they always have.
+    var showBackupPasswordDialog by remember { mutableStateOf(false) }
+    var pendingRestorePayload by remember { mutableStateOf<String?>(null) }
+    var restorePasswordError by remember { mutableStateOf<String?>(null) }
+
+    val runDriveBackup: suspend (String) -> Unit = { password ->
         driveBusy = true
         // Serialization and upload catch their own exceptions and report a
         // boolean, so a failure lands here as a message, never as a crash.
+        // Key derivation is ~1s of CPU at production iterations: IO, not main.
         val json = backupCreateManager.createBackupJson()
-        val uploaded = json != null && driveSyncManager.backupLocalData(json)
+        val payload = json?.let {
+            withContext(Dispatchers.IO) { BackupCrypto.encrypt(it, password) }
+        }
+        val uploaded = payload != null && driveSyncManager.backupLocalData(payload)
         driveBusy = false
         snackbarHostState.showSnackbar(if (uploaded) backupDoneMessage else backupFailedMessage)
     }
 
-    val runDriveRestore: suspend () -> Unit = {
+    /** The replace half of a restore: payload is plaintext by this point. */
+    val finishDriveRestore: suspend (String) -> Unit = { payload ->
         driveBusy = true
-        // Every step is a boundary and the replace itself is atomic, so a
-        // malformed backup or a dropped connection leaves local data intact.
-        val json = boundaryOrNull("DriveRestore") { driveSyncManager.restoreLocalData() }
-        val backup = json?.let { boundaryOrNull("DriveRestore") { BackupSerializer.deserialize(it) } }
+        val backup = boundaryOrNull("DriveRestore") { BackupSerializer.deserialize(payload) }
         val summary = backup?.let { app.backupRestoreManager.restore(it) }
         driveBusy = false
         val message = when {
-            json == null -> noBackupMessage
             summary == null -> restoreFailedMessage
             else -> String.format(
                 restoreDoneTemplate,
@@ -716,6 +790,23 @@ private fun SettingsDestination(
             )
         }
         snackbarHostState.showSnackbar(message)
+    }
+
+    val runDriveRestore: suspend () -> Unit = {
+        driveBusy = true
+        // Every step is a boundary and the replace itself is atomic, so a
+        // malformed backup or a dropped connection leaves local data intact.
+        val payload = boundaryOrNull("DriveRestore") { driveSyncManager.restoreLocalData() }
+        driveBusy = false
+        when {
+            payload == null -> snackbarHostState.showSnackbar(noBackupMessage)
+            BackupCrypto.isEncrypted(payload) -> {
+                // Pause for the password; the dialog resumes the restore.
+                restorePasswordError = null
+                pendingRestorePayload = payload
+            }
+            else -> finishDriveRestore(payload)
+        }
     }
 
     val driveSignInLauncher = rememberLauncherForActivityResult(
@@ -730,7 +821,12 @@ private fun SettingsDestination(
                     driveBusy = false
                     snackbarHostState.showSnackbar(driveSignInFailedMessage)
                 }
-                action == DriveAction.BACKUP -> runDriveBackup()
+                action == DriveAction.BACKUP -> {
+                    // Sign-in done; the password still has to be collected
+                    // before anything is encrypted or uploaded.
+                    driveBusy = false
+                    showBackupPasswordDialog = true
+                }
                 action == DriveAction.RESTORE -> runDriveRestore()
                 else -> driveBusy = false
             }
@@ -838,7 +934,7 @@ private fun SettingsDestination(
         onBackupToDrive = {
             if (!driveBusy) {
                 if (driveSyncManager.isSignedIn()) {
-                    scope.launch { runDriveBackup() }
+                    showBackupPasswordDialog = true
                 } else {
                     // Busy from the tap: the sign-in round trip must not be a
                     // window where a second tap queues another action.
@@ -898,6 +994,52 @@ private fun SettingsDestination(
             }
         }
     )
+
+    if (showBackupPasswordDialog) {
+        BackupPasswordDialog(
+            mode = BackupPasswordMode.CREATE,
+            confirmLabel = stringResource(R.string.settings_drive_backup),
+            busy = driveBusy,
+            onConfirm = { password ->
+                showBackupPasswordDialog = false
+                scope.launch { runDriveBackup(password) }
+            },
+            onDismiss = { showBackupPasswordDialog = false }
+        )
+    }
+
+    pendingRestorePayload?.let { payload ->
+        BackupPasswordDialog(
+            mode = BackupPasswordMode.UNLOCK,
+            confirmLabel = stringResource(R.string.action_restore),
+            busy = driveBusy,
+            error = restorePasswordError,
+            onConfirm = { password ->
+                scope.launch {
+                    // busy first: it disables the dialog's buttons, so a second
+                    // tap cannot start a second PBKDF2 derivation.
+                    driveBusy = true
+                    // PBKDF2 at production iterations is ~1s of CPU; keep it off
+                    // the main thread or the dialog janks while it verifies.
+                    val decrypted = withContext(Dispatchers.IO) {
+                        BackupCrypto.decrypt(payload, password)
+                    }
+                    if (decrypted == null) {
+                        driveBusy = false
+                        restorePasswordError = wrongPasswordMessage
+                    } else {
+                        pendingRestorePayload = null
+                        restorePasswordError = null
+                        finishDriveRestore(decrypted)
+                    }
+                }
+            },
+            onDismiss = {
+                pendingRestorePayload = null
+                restorePasswordError = null
+            }
+        )
+    }
 }
 
 /** Which Drive action a sign-in round trip should continue with afterwards. */

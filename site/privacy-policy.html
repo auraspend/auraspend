@@ -210,7 +210,7 @@
                     <ul>
                         <li><strong>Scope:</strong> the app requests the <code>drive.file</code> scope. This lets it read and write only the files it creates, not the rest of your Drive.</li>
                         <li><strong>Where it lives:</strong> the backup is a file named <code>auraspend_backup.json</code> in your own Google Drive.</li>
-                        <li><strong>Contents:</strong> transactions, categories, budgets, subscriptions, savings goals, the stored bank-message queue, the messages the app could not turn into a transaction, and the classification memory. Message bodies are stored with phone numbers, account fragments and reference ids masked, but they are still message text. The file is not encrypted by AuraSpend, so anyone who can open your Drive can read it.</li>
+                        <li><strong>Contents:</strong> transactions, categories, budgets, subscriptions, savings goals, the stored bank-message queue, the messages the app could not turn into a transaction, and the classification memory. Message bodies are stored with phone numbers, account fragments and reference ids masked, but they are still message text. The file is encrypted with a password you choose when you start the backup; AuraSpend never sees that password, and without it the file cannot be read. A backup made before encryption was added is plain JSON — check the file before you share your Drive access.</li>
                         <li><strong>Restore replaces data:</strong> restoring replaces the data on the device in a single transaction. If the restore fails, the existing data is left as it was.</li>
                         <li><strong>Authentication:</strong> sign-in is handled by Google. We never see your Google password.</li>
                     </ul>
@@ -255,7 +255,7 @@
                         <li><strong>The app's release builds are signed</strong>, and the release process verifies the signatures before publishing. Each release publishes a SHA-256 checksum file alongside the artifacts.</li>
                         <li><strong>Android's Auto Backup and device-to-device transfer</strong> exclude the database, the SMS queue, the preferences and the model directory.</li>
                     </ul>
-                    <p>No software is perfectly secure. Your phone's lock screen and device encryption are the main protection for data on a lost or shared device. Drive backups are not encrypted by AuraSpend; treat them as you would any file in your Drive. CSV exports are likewise plain files that you choose where to put them.</p>
+                    <p>No software is perfectly secure. Your phone's lock screen and device encryption are the main protection for data on a lost or shared device. Drive backups are encrypted with a password you choose, but the password is yours alone: forget it and the backup cannot be opened, and anyone you give both the file and the password to can read it. CSV exports are plain files that you choose where to put them.</p>
 </section>
 <section id="builds" class="lsec">
                 </section>
