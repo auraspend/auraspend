@@ -16,13 +16,19 @@ if [[ $status -eq 0 ]]; then
   exit 0
 fi
 
-FILTER='FAILED|Invalid flow|Assertion|Exception|ONBOARDING|SUITE|not connected|Device server|java\.lang|Maestro driver'
+FILTER='FAILED|Invalid flow|Assertion|Exception|ONBOARDING|SUITE|not connected|Device server|java\.lang|Maestro driver|FAILURE:|What went wrong|^e: |not on PATH|no emulator|could not build|Failed'
 {
   echo "## Maestro suite failure"
   echo '```'
   grep -E "$FILTER" "$log" | head -60
   echo '```'
 } >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
-grep -E "$FILTER" "$log" | head -30 | cut -c1-400 \
-  | sed 's/^/::error::[maestro] /' || true
+if grep -qE "$FILTER" "$log"; then
+  grep -E "$FILTER" "$log" | head -30 | cut -c1-400 \
+    | sed 's/^/::error::[maestro] /' || true
+else
+  # Nothing matched: annotate the tail anyway, so a red step is never
+  # anonymous just because the failure wore an unexpected hat.
+  tail -40 "$log" | cut -c1-400 | sed 's/^/::error::[maestro] /' || true
+fi
 exit "$status"

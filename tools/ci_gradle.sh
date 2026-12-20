@@ -25,6 +25,12 @@ FILTER='^e: |^FAILURE:|What went wrong| FAILED$|error: |Exception|AssertionError
   grep -E "$FILTER" "$log" | head -60
   echo '```'
 } >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
-grep -E "$FILTER" "$log" | head -30 | cut -c1-400 \
-  | sed 's/^/::error::[gradle] /' || true
+if grep -qE "$FILTER" "$log"; then
+  grep -E "$FILTER" "$log" | head -30 | cut -c1-400 \
+    | sed 's/^/::error::[gradle] /' || true
+else
+  # Nothing matched: annotate the tail anyway, so a red step is never
+  # anonymous just because the failure wore an unexpected hat.
+  tail -30 "$log" | cut -c1-400 | sed 's/^/::error::[gradle] /' || true
+fi
 exit "$status"

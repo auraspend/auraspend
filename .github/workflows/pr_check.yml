@@ -361,7 +361,18 @@ jobs:
           arch: x86_64
           disable-animations: true
           emulator-options: -no-snapshot -no-window -no-audio -no-boot-anim -camera-back none -gpu swiftshader_indirect
-          script: ./tools/ci_maestro.sh
+          # The suite launches the app in its first flow, so the APK has to be
+          # on the device before run_maestro.sh starts — on a fresh emulator
+          # there is nothing to launch. The build goes through ci_gradle.sh so
+          # a compile failure annotates instead of dying anonymously inside
+          # the seeding step.
+          script: |
+            ./tools/ci_gradle.sh :app:assembleDevDebug :app:assembleDevDebugAndroidTest
+            adb install -r app/build/outputs/apk/dev/debug/app-dev-debug.apk \
+              || { echo "::error::[maestro] could not install the dev APK (emulator up? adb: $(adb devices | tr '\n' ' '))"; exit 1; }
+            adb install -r app/build/outputs/apk/androidTest/dev/debug/app-dev-debug-androidTest.apk \
+              || { echo "::error::[maestro] could not install the androidTest APK"; exit 1; }
+            ./tools/ci_maestro.sh
 
       - name: Upload Maestro results
         if: always() && steps.gate.outputs.run == 'true'
