@@ -153,31 +153,31 @@ jobs:
       # `insertTransactionIfAbsent` in 0026, and nothing here noticed for five
       # releases because the device tests only compile when a phone is attached.
       - name: Instrumented tests compile (dev debug)
-        run: ./gradlew :app:compileDevDebugAndroidTestKotlin
+        run: ./tools/ci_gradle.sh :app:compileDevDebugAndroidTestKotlin
 
       - name: Lint (dev debug)
-        run: ./gradlew :app:lintDevDebug
+        run: ./tools/ci_gradle.sh :app:lintDevDebug
 
       - name: Lint (prod debug)
-        run: ./gradlew :app:lintProdDebug
+        run: ./tools/ci_gradle.sh :app:lintProdDebug
 
       - name: Build dev flavor
-        run: ./gradlew assembleDevDebug
+        run: ./tools/ci_gradle.sh assembleDevDebug
 
       - name: Build prod flavor
-        run: ./gradlew assembleProdDebug
+        run: ./tools/ci_gradle.sh assembleProdDebug
 
       # The F-Droid flavor must keep compiling without the Google dependencies
       # (ADR 0012) — a merge that assumes a Drive-only type in shared code fails
       # here, not on fdroiddata's buildserver.
       - name: Build fdroid flavor (no Google dependencies)
-        run: ./gradlew assembleFdroidDebug
+        run: ./tools/ci_gradle.sh assembleFdroidDebug
 
       # Compiles the Macrobenchmark module and the R8-minified release variant,
       # which is what actually consumes app/src/main/baseline-prof.txt. Without
       # this, profile drift is invisible until someone runs it by hand.
       - name: Build benchmark variant + module
-        run: ./gradlew :app:assembleProdRelease :benchmark:assemble
+        run: ./tools/ci_gradle.sh :app:assembleProdRelease :benchmark:assemble
 
       # ── Release gates ───────────────────────────────────────────────────────
       # tools/verify_r8_release.sh is documented as mandatory after touching
@@ -347,6 +347,16 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
+      # Pre-install the system image in a visible step: the emulator action
+      # installs it itself, but a failure inside the action reports only
+      # "process failed with exit code 1", while a failure here says which
+      # package could not be downloaded.
+      - name: Install the emulator system image
+        if: steps.gate.outputs.run == 'true'
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "system-images;android-34;default;x86_64"
+
       - name: Install Maestro
         if: steps.gate.outputs.run == 'true'
         run: |
@@ -369,11 +379,17 @@ jobs:
           arch: x86_64
           disable-animations: true
           emulator-options: -no-snapshot -no-window -no-audio -no-boot-anim -camera-back none -gpu swiftshader_indirect
+          # The notices are the only trail if something here dies before any
+          # error line is printed: their presence (or absence) in the
+          # annotations says whether the script ran at all.
           script: |
+            echo "::notice::[maestro] script started; adb: $(command -v adb || echo MISSING)"
             adb install -r app/build/outputs/apk/dev/debug/app-dev-debug.apk \
-              || { echo "::error::[maestro] could not install the dev APK (emulator up? adb: $(adb devices | tr '\n' ' '))"; exit 1; }
+              || { echo "::error::[maestro] could not install the dev APK (emulator up? adb: $(adb devices 2>&1 | tr '\n' ' '))"; exit 1; }
+            echo "::notice::[maestro] dev APK installed"
             adb install -r app/build/outputs/apk/androidTest/dev/debug/app-dev-debug-androidTest.apk \
               || { echo "::error::[maestro] could not install the androidTest APK"; exit 1; }
+            echo "::notice::[maestro] androidTest APK installed; running suite"
             ./tools/ci_maestro.sh
 
       - name: Upload Maestro results
