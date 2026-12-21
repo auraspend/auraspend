@@ -52,16 +52,13 @@ tags:
 # Make sure this is the Home tab.
 - tapOn: "Home"
 
-# Back to the top of the list. scrollUntilVisible with centerElement is
-# not usable for this: its built-in geometry repeats swipes toward the top
-# edge, and on the CI emulator every one of those pulls the notification
-# shade down over the app — the flow then spends its whole timeout
-# swiping against com.android.systemui. A single drag from the middle to
-# the bottom reveals what is above; the launch after seeding is fresh, so
-# the list already starts at the top and this is insurance.
-- swipe:
-    start: 50%,45%
-    end: 50%,90%
+# No scroll-to-top here. The suite force-stops the app after seeding, so
+# every flow launches onto a fresh task with the list already at the top.
+# The two ways of "restoring" that position are both unusable on the CI
+# emulator: scrollUntilVisible with centerElement repeats swipes toward
+# the top edge and pulls the notification shade down, and a manual drag
+# that ends near the bottom edge is read as the home gesture and bounces
+# the flow out to the launcher.
 
 # The glance: available, the flow bar, and the month's two totals.
 - assertVisible: "AVAILABLE"

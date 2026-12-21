@@ -246,6 +246,15 @@ for pattern in "${FLOWS[@]}"; do
       # (focus, byte count, raw head) so an empty result is explainable.
       focus="$(adb -s "$DEVICE" shell dumpsys window 2>/dev/null | grep 'mCurrentFocus' | head -1 | cut -c1-200)"
       echo "HIERARCHY[$name] focus: ${focus:-unknown}"
+      # If the flow ended anywhere but the app, the crash log says whether
+      # the process died or the flow simply navigated away.
+      case "$focus" in
+        *"$PKG"*) : ;;
+        *)
+          adb -s "$DEVICE" logcat -d 2>/dev/null | grep -E 'FATAL EXCEPTION|AndroidRuntime.*Exception|Process:.*has died' | tail -12 \
+            | sed "s/^/HIERARCHY[$name] logcat: /"
+          ;;
+      esac
       if adb -s "$DEVICE" shell uiautomator dump /sdcard/hierarchy.xml >/dev/null 2>&1; then
         xml="$(adb -s "$DEVICE" shell cat /sdcard/hierarchy.xml 2>/dev/null)"
         echo "HIERARCHY[$name] xml-bytes: ${#xml}"

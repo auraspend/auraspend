@@ -43,12 +43,9 @@ tags:
 # move, and a bare `direction: DOWN` starts at the system status bar and
 # pulls the notification shade down over the app.
 - tapOn: "Home"
-# Same shade-safe top-restore as 01-home: scrollUntilVisible's geometry
-# ends its swipes near the status bar, which pulls quick settings down on
-# the CI emulator. One deliberate drag from the middle to the bottom.
-- swipe:
-    start: 50%,45%
-    end: 50%,90%
+# No scroll-to-top: the suite force-stops after seeding, so the launch
+# lands at the top of the list already (see 01-home for why the two
+# restoring gestures are both unusable on the CI emulator).
 
 # The add button is the centred, ink, round button in the navigation bar. It
 # carries a content description, so it can be tapped by name.
