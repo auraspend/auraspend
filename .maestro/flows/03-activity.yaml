@@ -18,11 +18,6 @@ tags:
 # stack comes back with it, so the app can resume on Settings, on
 # Categories, or with the currency sheet open — none of which have a
 # navigation bar to tap.
-- runFlow:
-    when:
-      visible: "Close sheet"
-    commands:
-      - tapOn: "Close sheet"
 - tapOn: "Activity"
 
 # The list keeps its scroll position between launches, so every flow scrolls

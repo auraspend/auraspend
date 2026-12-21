@@ -143,11 +143,14 @@ run_maestro() {
   local -a args=(test)
   [[ -n "$DEVICE" ]] && args+=(--device "$DEVICE")
   for t in "${TAGS[@]+"${TAGS[@]}"}"; do args+=(--include-tags "$t"); done
-  # Tee so a failure can quote Maestro's own command trace: the focus
-  # timeline says the app left at t18s, the trace says which command was
-  # running there.
-  maestro "${args[@]}" "$@" 2>&1 | tee "$FLOW_LOG"
-  return "${PIPESTATUS[0]}"
+  # Redirect rather than pipe: with a pipe, Maestro's own log4j appender
+  # dies with "Stream Closed" mid-flow and takes the run with it. The file
+  # is replayed to the job log afterwards, and a failure can quote the
+  # command trace from it.
+  maestro "${args[@]}" "$@" > "$FLOW_LOG" 2>&1
+  local rc=$?
+  cat "$FLOW_LOG"
+  return "$rc"
 }
 
 # ── 1. A clean install ─────────────────────────────────────────────────────

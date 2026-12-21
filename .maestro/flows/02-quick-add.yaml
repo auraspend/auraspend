@@ -22,11 +22,6 @@ tags:
 # stack comes back with it, so the app can resume on Settings, on
 # Categories, or with the currency sheet open — none of which have a
 # navigation bar to tap.
-- runFlow:
-    when:
-      visible: "Close sheet"
-    commands:
-      - tapOn: "Close sheet"
 # Make sure this is the Home tab, and back to the top of its list. The list
 # keeps its scroll position between launches, so without this an assertion can
 # fail because the row is above the viewport rather than because it is
