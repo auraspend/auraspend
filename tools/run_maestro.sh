@@ -88,6 +88,15 @@ adb -s "$DEVICE" get-state >/dev/null || { echo "device $DEVICE is not ready"; e
 # anything a previous step already pulled down.
 adb -s "$DEVICE" shell svc power stayon true >/dev/null
 
+# Three-button navigation, not gestures. Every horizontal drag the suite
+# makes ends near the bottom edge — Maestro's own `direction: DOWN`
+# scrolls swipe to 10% from the bottom — and on a gesture-nav emulator
+# the system occasionally reads one of those as the home gesture: the
+# focus timeline showed the app going focused → null → launcher at t22s
+# with no crash, mid-scroll. Buttons make an edge-ward swipe inert.
+adb -s "$DEVICE" shell cmd overlay enable com.android.internal.systemui.navbar.threebutton >/dev/null 2>&1 || true
+adb -s "$DEVICE" shell settings put secure navigation_mode 0 >/dev/null 2>&1 || true
+
 # Close anything the system has pulled down: quick settings, system
 # dialogs, keyguard. `cmd statusbar collapse` on its own can leave the
 # shade up (other test harnesses hit this too), so CLOSE_SYSTEM_DIALOGS
@@ -266,7 +275,7 @@ for pattern in "${FLOWS[@]}"; do
       echo "HIERARCHY[$name] focus: ${focus:-unknown}"
       # One line of transitions only: first second of each distinct
       # focus window. A single-state timeline prints nothing.
-      timeline="$(awk '{t=$1; $1=""; sub(/^ /,""); if ($0!=prev) {printf "t%ss=%.90s; ", t, $0; prev=$0; n++}} END {if (n>1) printf "\n"}' "$FOCUS_LOG")"
+      timeline="$(awk '{t=$1; $1=""; sub(/^ /,""); if ($0!=prev) {printf "t%ss=%.90s; ", t, $0; prev=$0; n++}} END {if (n>=1) printf "\n"}' "$FOCUS_LOG")"
       [[ -n "$timeline" ]] && echo "HIERARCHY[$name] focus-timeline: $timeline"
       rm -f "$FOCUS_LOG"
       case "$focus" in
