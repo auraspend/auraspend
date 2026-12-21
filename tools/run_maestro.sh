@@ -221,7 +221,21 @@ adb -s "$DEVICE" shell am start -n "$LAUNCH_INTENT" >/dev/null 2>&1 || true
 sleep 3
 FOCUS="$(adb -s "$DEVICE" shell dumpsys window 2>/dev/null | grep 'mCurrentFocus' | head -1 | cut -c1-200)"
 case "$FOCUS" in
-  *"$PKG"*) : ;;  # silent on success — annotations are capped per level
+  *"$PKG"*)
+    # App up. One more truth the flows lean on: the seeded hero. Every
+    # flow's first Home assert is AVAILABLE — if it is missing here, the
+    # suite is explained before it starts, and the visible texts say what
+    # is there instead. Silent when the hero is present (annotations are
+    # capped per level).
+    hero="$(adb -s "$DEVICE" shell uiautomator dump /sdcard/hierarchy.xml >/dev/null 2>&1 \
+      && adb -s "$DEVICE" shell cat /sdcard/hierarchy.xml 2>/dev/null \
+      | grep -oE '(text|content-desc)="[^"]+"' | grep -v '=""' \
+      | sort -u | head -24 | tr '\n' ' ' | cut -c1-600)"
+    case "$hero" in
+      *AVAILABLE*) : ;;
+      *) echo "HIERARCHY[suite] HERO MISSING (seed?): ${hero:-none}" ;;
+    esac
+    ;;
   *)
     echo "HIERARCHY[suite] APP NOT IN FOREGROUND: ${FOCUS:-unknown}"
     adb -s "$DEVICE" logcat -d 2>/dev/null | grep -E 'FATAL EXCEPTION|Process:.*has died' | tail -6 | tr '\n' '|' \
