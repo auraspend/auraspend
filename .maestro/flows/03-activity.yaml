@@ -23,12 +23,6 @@ tags:
       visible: "Close sheet"
     commands:
       - tapOn: "Close sheet"
-- runFlow:
-    when:
-      visible: "Back"
-    commands:
-      - back
-
 - tapOn: "Activity"
 
 # The list keeps its scroll position between launches, so every flow scrolls
@@ -71,6 +65,13 @@ tags:
     element:
       text: "TODAY"
     direction: UP
+    centerElement: true
+# The section header centred does not mean its rows are in view — the
+# month's earlier rows sit above and Swiggy can be below the fold.
+- scrollUntilVisible:
+    element:
+      text: "Swiggy"
+    direction: DOWN
     centerElement: true
 - assertVisible: "Swiggy"
 

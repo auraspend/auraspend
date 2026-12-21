@@ -44,12 +44,6 @@ tags:
       visible: "Close sheet"
     commands:
       - tapOn: "Close sheet"
-- runFlow:
-    when:
-      visible: "Back"
-    commands:
-      - back
-
 # Make sure this is the Home tab.
 - tapOn: "Home"
 

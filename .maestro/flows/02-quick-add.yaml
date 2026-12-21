@@ -27,12 +27,6 @@ tags:
       visible: "Close sheet"
     commands:
       - tapOn: "Close sheet"
-- runFlow:
-    when:
-      visible: "Back"
-    commands:
-      - back
-
 # Make sure this is the Home tab, and back to the top of its list. The list
 # keeps its scroll position between launches, so without this an assertion can
 # fail because the row is above the viewport rather than because it is

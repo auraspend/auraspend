@@ -21,12 +21,6 @@ tags:
       visible: "Close sheet"
     commands:
       - tapOn: "Close sheet"
-- runFlow:
-    when:
-      visible: "Back"
-    commands:
-      - back
-
 - tapOn: "Insights"
 
 # The list keeps its scroll position between launches, so every flow scrolls

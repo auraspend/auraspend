@@ -30,12 +30,6 @@ tags:
       visible: "Close sheet"
     commands:
       - tapOn: "Close sheet"
-- runFlow:
-    when:
-      visible: "Back"
-    commands:
-      - back
-
 # The settings entry is the avatar in the top-right of every tab. It carries a
 # content description, so it is tapped by name rather than by position.
 - tapOn: "Settings"

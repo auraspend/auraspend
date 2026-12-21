@@ -26,12 +26,6 @@ tags:
       visible: "Close sheet"
     commands:
       - tapOn: "Close sheet"
-- runFlow:
-    when:
-      visible: "Back"
-    commands:
-      - back
-
 # The add button is the centred, ink, round button in the navigation bar. It
 # carries a content description, so it can be tapped by name.
 - tapOn: "Add transaction"
