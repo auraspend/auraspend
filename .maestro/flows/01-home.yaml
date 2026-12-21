@@ -66,8 +66,10 @@ tags:
 - assertVisible: "Cash flow"
 
 # The chart's own labels prove it rendered with data rather than as an empty
-# frame — three date ticks and the net figure.
-- assertVisible: ".*Oct"
+# frame — three date ticks and the net figure. Ticks are formatted "d MMM"
+# (DashboardScreen), and the window is the last seven days, so the month in
+# them follows the calendar: assert the shape, not a particular month.
+- assertVisible: ".*\\d{1,2} (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)"
 - assertVisible: ".*\\d.*"
 
 # The budget rings, in a carousel.

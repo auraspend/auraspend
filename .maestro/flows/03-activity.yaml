@@ -46,7 +46,9 @@ tags:
     centerElement: true
 
 - assertVisible: "Search merchant or note"
-- assertVisible: "October 2026"
+# The sticky month header under TODAY is whatever month TODAY falls in — the
+# suite must not hardcode it, or it rots every time the calendar moves.
+- assertVisible: "(January|February|March|April|May|June|July|August|September|October|November|December) 20\\d\\d"
 
 # The month's out total, in the header.
 - assertVisible: ".*·.*out"
@@ -101,9 +103,9 @@ tags:
 
 # ── Month navigation ───────────────────────────────────────────────────────
 - tapOn: "Previous month"
-- assertVisible: "September 2026"
+- assertVisible: "(January|February|March|April|May|June|July|August|September|October|November|December) 20\\d\\d"
 - tapOn: "Next month"
-- assertVisible: "October 2026"
+- assertVisible: "(January|February|March|April|May|June|July|August|September|October|November|December) 20\\d\\d"
 
 # ── Sort ───────────────────────────────────────────────────────────────────
 # The header toggle flips between newest and oldest first, and says which.

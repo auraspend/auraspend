@@ -146,7 +146,12 @@ if [[ $DO_SEED -eq 1 ]]; then
   # The seeder writes into the app's real database through an instrumentation
   # test, so the data survives and the app can be driven normally.
   echo "==> seeding demo data"
-  ./gradlew :app:assembleDevDebug :app:assembleDevDebugAndroidTest --console=plain -q || {
+  # -PciTestAbis: the suite's emulator may be x86_64 while the shipped APKs
+  # are arm-only, and installing an arm-only rebuild over the emulator's
+  # working copy fails INSTALL_FAILED_NO_MATCHING_ABIS. The property keeps
+  # this rebuild installable everywhere the suite can run; it is a debug
+  # build either way.
+  ./gradlew :app:assembleDevDebug :app:assembleDevDebugAndroidTest -PciTestAbis --console=plain -q || {
     echo "could not build the instrumentation APK"; exit 1; }
   adb -s "$DEVICE" install -r app/build/outputs/apk/dev/debug/app-dev-debug.apk >/dev/null
   adb -s "$DEVICE" install -r app/build/outputs/apk/androidTest/dev/debug/app-dev-debug-androidTest.apk >/dev/null
