@@ -197,6 +197,26 @@ else
   FLOWS=(".maestro/flows/0[1-9]*.yaml" ".maestro/flows/1[0-2]*.yaml" ".maestro/flows/13*.yaml")
 fi
 
+# Prove the app actually comes up before any flow is blamed for what it
+# cannot see: start it through the launcher intent, read the focused
+# window, and — if the focus is not the app — annotate the crash log
+# instead of leaving every flow to fail mysteriously against the launcher
+# or the shade.
+echo "==> verifying the app reaches the foreground"
+LAUNCH_INTENT="$(adb -s "$DEVICE" shell cmd package resolve-activity --brief "$PKG" 2>/dev/null | tail -1 | tr -d '\r')"
+adb -s "$DEVICE" shell am start -n "$LAUNCH_INTENT" >/dev/null 2>&1 || true
+sleep 3
+FOCUS="$(adb -s "$DEVICE" shell dumpsys window 2>/dev/null | grep 'mCurrentFocus' | head -1 | cut -c1-200)"
+echo "HIERARCHY[suite] launch focus: ${FOCUS:-unknown}"
+case "$FOCUS" in
+  *"$PKG"*) echo "HIERARCHY[suite] app is in the foreground" ;;
+  *)
+    echo "HIERARCHY[suite] APP NOT IN FOREGROUND — recent crashes:"
+    adb -s "$DEVICE" logcat -d 2>/dev/null | grep -E 'FATAL EXCEPTION|AndroidRuntime.*Exception|Process:.*has died' | tail -15 \
+      | sed 's/^/HIERARCHY[suite] logcat: /'
+    ;;
+esac
+
 echo "==> running the suite"
 FAILED=0
 PASSED=()

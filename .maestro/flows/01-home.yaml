@@ -60,8 +60,8 @@ tags:
 # the bottom reveals what is above; the launch after seeding is fresh, so
 # the list already starts at the top and this is insurance.
 - swipe:
-    start: 50%, 45%
-    end: 50%, 90%
+    start: 50%,45%
+    end: 50%,90%
 
 # The glance: available, the flow bar, and the month's two totals.
 - assertVisible: "AVAILABLE"
