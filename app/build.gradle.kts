@@ -72,6 +72,15 @@ android {
         // which is the place to change your mind.
         ndk {
             abiFilters += listOf("arm64-v8a", "armeabi-v7a")
+
+            // CI's Maestro emulator is x86_64 — GitHub-hosted runners cannot
+            // accelerate an arm64 image — and the suite's APK build passes
+            // -PciTestAbis so the emulator ABI rides along for that build
+            // alone. No release or Play build passes the property, so the
+            // size numbers and the ChromeOS decision above are untouched.
+            if (project.hasProperty("ciTestAbis")) {
+                abiFilters += "x86_64"
+            }
         }
     }
 

@@ -367,9 +367,12 @@ jobs:
       # suite launches the app in its first flow, so the APKs have to exist
       # before run_maestro.sh starts — and Gradle runs in a clean environment
       # where a failure annotates like every other build step.
+      # -PciTestAbis adds x86_64 to abiFilters for this build only: the
+      # emulator is x86_64 and the shipped APKs are deliberately arm-only,
+      # so without the property the install fails INSTALL_FAILED_NO_MATCHING_ABIS.
       - name: Build the APKs for the suite
         if: steps.gate.outputs.run == 'true'
-        run: ./tools/ci_gradle.sh :app:assembleDevDebug :app:assembleDevDebugAndroidTest
+        run: ./tools/ci_gradle.sh :app:assembleDevDebug :app:assembleDevDebugAndroidTest -PciTestAbis
 
       - name: Run the Maestro suite
         if: steps.gate.outputs.run == 'true'
