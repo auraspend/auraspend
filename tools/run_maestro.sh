@@ -331,8 +331,16 @@ for pattern in "${FLOWS[@]}"; do
           # Ended outside the app: what is resumed now, and one merged
           # line of crash evidence (or the admission there is none).
           resumed="$(adb -s "$DEVICE" shell dumpsys activity activities 2>/dev/null | grep -E 'topResumedActivity|mResumedActivity' | head -1 | cut -c1-160)"
-          crashes="$(adb -s "$DEVICE" logcat -d 2>/dev/null | grep -E 'FATAL EXCEPTION|Process:.*has died' | tail -4 | tr '\n' '|')"
-          echo "HIERARCHY[$name] outside app; resumed: ${resumed:-unknown}; crashes: ${crashes:-none}"
+          # The app's own last words: its pid's log stream at any level.
+          # A silent exit to the launcher has no FATAL line for the crash
+          # grep, but AuraLog and the framework still wrote something.
+          pid="$(adb -s "$DEVICE" shell pidof "$PKG" 2>/dev/null | tr -d '\r' | awk '{print $1}')"
+          if [[ -n "$pid" ]]; then
+            applog="$(adb -s "$DEVICE" shell logcat -d --pid="$pid" 2>/dev/null | grep -vE '^(-----|========)' | tail -8 | tr '\n' '|' | cut -c1-700)"
+          else
+            applog="process gone"
+          fi
+          echo "HIERARCHY[$name] outside app; resumed: ${resumed:-unknown}; applog: ${applog:-empty}"
           ;;
       esac
     fi
