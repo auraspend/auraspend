@@ -196,6 +196,11 @@ for pattern in "${FLOWS[@]}"; do
     [[ -f "$f" ]] || continue
     name="$(basename "$f" .yaml)"
     printf '\n--- %s ---\n' "$name"
+    # Every flow starts from a clean system UI: something during the run
+    # (a swipe that starts too high, a system prompt) can leave the shade
+    # down, and one flow's leak would fail every flow after it.
+    adb -s "$DEVICE" shell cmd statusbar collapse >/dev/null 2>&1 || true
+    adb -s "$DEVICE" shell wm dismiss-keyguard >/dev/null 2>&1 || true
     if run_maestro "$f"; then
       PASSED+=("$name")
     else
