@@ -226,11 +226,17 @@ for pattern in "${FLOWS[@]}"; do
     printf '\n--- %s ---\n' "$name"
     # Every flow starts from a clean system UI: something during the run
     # (a swipe that starts too high, a system prompt) can leave the shade
-    # down, and one flow's leak would fail every flow after it. The focus
-    # line proves whether the cleanup held — if it says systemui here, the
-    # collapse did not take, and the flow's failures are all downstream of
-    # that rather than of the app.
+    # down, and one flow's leak would fail every flow after it.
     clean_system_ui
+    # Then bring the app up ourselves and wait for it: Maestro's launchApp
+    # restarts the app without waiting for the launch to complete, and its
+    # very next tap can match the launcher's own "Home" while the app is
+    # still cold-starting — the flow then runs its whole life against the
+    # launcher. `am start -W` blocks until the activity is resumed, so by
+    # the time the flow starts there is no window to fall into.
+    adb -s "$DEVICE" shell am force-stop "$PKG" >/dev/null 2>&1
+    adb -s "$DEVICE" shell am start -W -n "$LAUNCH_INTENT" >/dev/null 2>&1 || true
+    sleep 1
     pre_focus="$(adb -s "$DEVICE" shell dumpsys window 2>/dev/null | grep 'mCurrentFocus' | head -1 | cut -c1-200)"
     if run_maestro "$f"; then
       PASSED+=("$name")
