@@ -139,6 +139,10 @@ if [[ -f "$HOME/.maestro/sessions" ]]; then
     && mv "$HOME/.maestro/sessions.tmp" "$HOME/.maestro/sessions"
 fi
 
+# Every maestro invocation replays through this file. The suite loop
+# reassigns it per flow; the pre-suite invocations (onboarding) share one.
+FLOW_LOG="$(mktemp)"
+
 run_maestro() {
   local -a args=(test)
   [[ -n "$DEVICE" ]] && args+=(--device "$DEVICE")
