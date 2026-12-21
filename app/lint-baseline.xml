@@ -250,7 +250,7 @@
         errorLine2="                       ~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="build.gradle.kts"
-            line="316"
+            line="325"
             column="24"/>
     </issue>
 
@@ -872,7 +872,7 @@
         errorLine2="                       ~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="build.gradle.kts"
-            line="316"
+            line="325"
             column="24"/>
     </issue>
 
