@@ -61,9 +61,12 @@ if [[ -z "$DEVICE" ]]; then
   # Prefer an emulator, and never pick a physical device by accident: the suite
   # clears app data, and the owner's phone is attached to this machine with
   # their real ledger on it. A physical device has to be named explicitly.
-  DEVICE="$(adb devices | awk 'NR>1 && $2=="device" && $3 ~ /emulator-/ {print $1}' | head -1)"
+  # adb devices has exactly two columns — $1 is the serial, $2 the state.
+  DEVICE="$(adb devices | awk 'NR>1 && $2=="device" && $1 ~ /emulator-/ {print $1}' | head -1)"
   if [[ -z "$DEVICE" ]]; then
-    DEVICE="$(adb devices | awk 'NR>1 && $2=="device" && $3 ~ /emulator-/ {print $1}' | head -1)"
+    # Retry once: the emulator can answer adb before it finishes settling.
+    sleep 2
+    DEVICE="$(adb devices | awk 'NR>1 && $2=="device" && $1 ~ /emulator-/ {print $1}' | head -1)"
   fi
   if [[ -z "$DEVICE" ]]; then
     echo "no emulator attached."
