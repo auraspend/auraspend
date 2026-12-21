@@ -39,8 +39,10 @@ tags:
 # or pushed screen — and the when-visible checks that used to probe for
 # one polled for twenty seconds and pressed Back at the root, finishing
 # the activity onto the launcher.
-# Make sure this is the Home tab.
-- tapOn: "Home"
+# No Home-tab tap: the runner force-stopped and started the app, which
+# lands on the start destination — Home — by construction. The tap used
+# to sit here, and the focus timeline put the app's exit to the launcher
+# about a second after it completed.
 
 # No scroll-to-top here. The suite force-stops the app after seeding, so
 # every flow launches onto a fresh task with the list already at the top.

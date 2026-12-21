@@ -32,10 +32,12 @@ tags:
 # is swallowed by the chart's own gesture handling and the list does not
 # move, and a bare `direction: DOWN` starts at the system status bar and
 # pulls the notification shade down over the app.
-- tapOn: "Home"
-# No scroll-to-top: the suite force-stops after seeding, so the launch
-# lands at the top of the list already (see 01-home for why the two
-# restoring gestures are both unusable on the CI emulator).
+# No Home-tab tap: the runner's force-stop and start land on the start
+# destination (Home) by construction — see 01-home for why the tap that
+# used to be here is not missed.
+# No scroll-to-top either: the launch lands at the top of the list
+# already (see 01-home for why the two restoring gestures are both
+# unusable on the CI emulator).
 
 # The add button is the centred, ink, round button in the navigation bar. It
 # carries a content description, so it can be tapped by name.
