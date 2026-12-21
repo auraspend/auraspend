@@ -80,6 +80,16 @@ export ANDROID_SERIAL="$DEVICE"
 echo "==> device: $DEVICE"
 adb -s "$DEVICE" get-state >/dev/null || { echo "device $DEVICE is not ready"; exit 1; }
 
+# The seeding build below leaves the emulator idle for minutes at a time.
+# Without this the display times out mid-suite, and the next flow meets the
+# lock screen or the quick-settings shade — taps then fail against
+# com.android.systemui instead of the app. The emulator is "plugged in", so
+# stayon keeps it awake for the whole run; dismiss/collapse clean up
+# anything a previous step already pulled down.
+adb -s "$DEVICE" shell svc power stayon true >/dev/null
+adb -s "$DEVICE" shell wm dismiss-keyguard >/dev/null 2>&1 || true
+adb -s "$DEVICE" shell cmd statusbar collapse >/dev/null 2>&1 || true
+
 # A physical device is allowed, but only when it was named — and only the dev
 # package is ever touched, never com.awbuilds.auraspend.
 if [[ "$DEVICE" != emulator-* && "$DEVICE" != *emulator* ]]; then
@@ -163,6 +173,11 @@ if [[ $DO_SEED -eq 1 ]]; then
   fi
   echo "    seeded"
   adb -s "$DEVICE" shell am force-stop "$PKG"
+  # Re-assert after the long build: something may still have pulled the
+  # shade down while the suite was not looking.
+  adb -s "$DEVICE" shell svc power stayon true >/dev/null
+  adb -s "$DEVICE" shell wm dismiss-keyguard >/dev/null 2>&1 || true
+  adb -s "$DEVICE" shell cmd statusbar collapse >/dev/null 2>&1 || true
 fi
 
 # ── 4. The suite ───────────────────────────────────────────────────────────
