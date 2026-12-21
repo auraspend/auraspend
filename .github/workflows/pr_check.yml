@@ -382,34 +382,20 @@ jobs:
           # The notices are the only trail if something here dies before any
           # error line is printed: their presence (or absence) in the
           # annotations says whether the script ran at all.
+          # android-emulator-runner splits this block LINE BY LINE and runs each
+          # line as its own `sh -c` (script-parser.ts). Every line must be one
+          # complete, standalone shell command: no if/fi, no braces across
+          # lines, no backslash continuations. Comments are dropped by the
+          # parser. A multi-line construct dies as `sh exit 2` before any
+          # handler can run — which is exactly what happened before.
           script: |
             echo "::notice::[maestro] script started; adb: $(command -v adb || echo MISSING)"
-            # A hung adb (device half-booted, package manager stuck) produced no
-            # output at all in the previous run: silence after the start notice
-            # means the first install never returned. Bound the wait and every
-            # install so a hang becomes an annotated failure instead.
-            echo "::notice::[maestro] waiting for the device"
-            if ! timeout 60 adb wait-for-device; then
-              echo "::error::[maestro] no device visible to adb within 60s"
-              adb devices
-              exit 1
-            fi
+            echo "::notice::[maestro] waiting up to 60s for the device"
+            timeout 60 adb wait-for-device || { echo "::error::[maestro] no device visible to adb within 60s"; adb devices; exit 1; }
             adb devices
-            rc=0
-            timeout 300 adb install -r app/build/outputs/apk/dev/debug/app-dev-debug.apk || rc=$?
-            if [ "$rc" -ne 0 ]; then
-              echo "::error::[maestro] dev APK install failed (exit ${rc}; 124 = timed out)"
-              adb devices
-              exit "$rc"
-            fi
+            timeout 300 adb install -r app/build/outputs/apk/dev/debug/app-dev-debug.apk || { echo "::error::[maestro] dev APK install failed (rc=$?; 124 = timed out)"; adb devices; exit 1; }
             echo "::notice::[maestro] dev APK installed"
-            rc=0
-            timeout 300 adb install -r app/build/outputs/apk/androidTest/dev/debug/app-dev-debug-androidTest.apk || rc=$?
-            if [ "$rc" -ne 0 ]; then
-              echo "::error::[maestro] androidTest APK install failed (exit ${rc}; 124 = timed out)"
-              adb devices
-              exit "$rc"
-            fi
+            timeout 300 adb install -r app/build/outputs/apk/androidTest/dev/debug/app-dev-debug-androidTest.apk || { echo "::error::[maestro] androidTest APK install failed (rc=$?; 124 = timed out)"; adb devices; exit 1; }
             echo "::notice::[maestro] androidTest APK installed; running suite"
             ./tools/ci_maestro.sh
 
@@ -451,29 +437,38 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v5
 
+      # Every step opens with a notice: the previous run of this job failed
+      # with a bare "exit code 1" and no annotation, so the first line of
+      # each step is the only way to tell from here which one died.
       - name: Install Android SDK packages
         run: |
+          echo "::notice::[baseline] installing SDK packages"
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platform-tools" "platforms;android-37" "build-tools;36.0.0"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platform-tools" "platforms;android-37" "build-tools;36.0.0" || { echo "::error::[baseline] sdkmanager failed"; exit 1; }
 
       - name: Regenerate the baseline from the current tree
-        run: ./tools/ci_gradle.sh updateLintBaseline
+        run: |
+          echo "::notice::[baseline] running updateLintBaseline (ci_gradle annotates its own failures)"
+          ./tools/ci_gradle.sh updateLintBaseline
 
       - name: Annotate and push the regenerated baseline
         run: |
           set -uo pipefail
+          echo "::notice::[baseline] checking whether the regeneration changed anything"
           if git diff --quiet -- app/lint-baseline.xml; then
             echo "::notice::[baseline] updateLintBaseline made no change; this build failed for another reason"
             exit 0
           fi
-          echo "::notice::[baseline] stale entries removed or added by the regeneration:"
-          git diff -U0 -- app/lint-baseline.xml \
-            | grep -E '^[-+][^-+]' \
-            | head -44 \
-            | sed 's/^/::notice::[baseline] /'
+          echo "::notice::[baseline] baseline changed; delta follows (truncated)"
+          git diff -U0 -- app/lint-baseline.xml | grep -E '^[-+][^-+]' | head -44 | sed 's/^/::notice::[baseline] /' || true
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -- app/lint-baseline.xml
+          if git diff --cached --quiet; then
+            echo "::notice::[baseline] nothing staged after add"
+            exit 0
+          fi
           git commit -m "chore(lint): regenerate the baseline for the current tree"
-          git push origin "HEAD:refs/heads/${GITHUB_HEAD_REF}"
-          echo "::notice::[baseline] pushed regenerated lint-baseline.xml to ${GITHUB_HEAD_REF}; push or re-run to see lint pass"
+          echo "::notice::[baseline] committed; pushing to ${GITHUB_HEAD_REF}"
+          push_out=$(git push origin "HEAD:refs/heads/${GITHUB_HEAD_REF}" 2>&1) || { echo "::error::[baseline] push failed: ${push_out}"; exit 1; }
+          echo "::notice::[baseline] pushed regenerated lint-baseline.xml; push or re-run to see lint pass"
