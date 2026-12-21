@@ -185,6 +185,21 @@ for pattern in "${FLOWS[@]}"; do
       PASSED+=("$name")
     else
       FAILED=1
+      # The screen the failure left behind is the only diagnosis that can
+      # travel: the job log is truncated, artifact downloads are not
+      # reachable from every environment, and an assertion says what was
+      # expected, never what was there instead. Dump what is visible, one
+      # annotated line per distinct text.
+      if adb -s "$DEVICE" shell uiautomator dump /sdcard/hierarchy.xml >/dev/null 2>&1; then
+        adb -s "$DEVICE" shell cat /sdcard/hierarchy.xml 2>/dev/null \
+          | tr '<' '\n' \
+          | grep -E 'text="[^"]+"|content-desc="[^"]+"' \
+          | sed -E 's/.*((text|content-desc)="[^"]+").*/\1/' \
+          | sort -u | head -40 \
+          | sed "s|^|HIERARCHY[$name] |"
+      else
+        echo "HIERARCHY[$name] (uiautomator dump failed)"
+      fi
     fi
   done
 done

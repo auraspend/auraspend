@@ -72,10 +72,22 @@ tags:
 - assertVisible: ".*\\d{1,2} (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)"
 - assertVisible: ".*\\d.*"
 
-# The budget rings, in a carousel.
+# The budget rings, in a carousel. The order is spend-dependent (rings sort
+# by how full they are), so which card is first follows the calendar: scroll
+# each card into view instead of assuming the first one is Food & Dining.
 - assertVisible: "All budgets"
+- scrollUntilVisible:
+    element:
+      text: "Food & Dining"
+    direction: RIGHT
+    centerElement: true
 - assertVisible: "Food & Dining"
 - assertVisible: "of ₹8,000"
+- scrollUntilVisible:
+    element:
+      text: "Grocery"
+    direction: RIGHT
+    centerElement: true
 - assertVisible: "Grocery"
 
 # Subscriptions, and what they cost a month.

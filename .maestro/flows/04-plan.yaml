@@ -59,6 +59,13 @@ tags:
 - assertVisible: "of ₹9,000"
 - assertVisible: "Transport"
 - assertVisible: "Shopping"
+# The fifth row sits below the fold on shorter screens — the rows above it
+# fit, this one does not, so it is scrolled to rather than assumed visible.
+- scrollUntilVisible:
+    element:
+      text: "Entertainment"
+    direction: DOWN
+    centerElement: true
 - assertVisible: "Entertainment"
 
 # ── Savings goals ──────────────────────────────────────────────────────────

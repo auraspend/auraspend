@@ -31,4 +31,10 @@ else
   # anonymous just because the failure wore an unexpected hat.
   tail -40 "$log" | cut -c1-400 | sed 's/^/::error::[maestro] /' || true
 fi
+# The hierarchy dump annotates separately from the failures: it is context
+# for the failing assertion, not an error of its own, and the error list
+# must keep its room for the assert lines.
+grep -E '^HIERARCHY\[' "$log" \
+  | head -60 | cut -c1-300 \
+  | sed 's/^/::notice:: /' || true
 exit "$status"
