@@ -207,13 +207,12 @@ LAUNCH_INTENT="$(adb -s "$DEVICE" shell cmd package resolve-activity --brief "$P
 adb -s "$DEVICE" shell am start -n "$LAUNCH_INTENT" >/dev/null 2>&1 || true
 sleep 3
 FOCUS="$(adb -s "$DEVICE" shell dumpsys window 2>/dev/null | grep 'mCurrentFocus' | head -1 | cut -c1-200)"
-echo "HIERARCHY[suite] launch focus: ${FOCUS:-unknown}"
 case "$FOCUS" in
-  *"$PKG"*) echo "HIERARCHY[suite] app is in the foreground" ;;
+  *"$PKG"*) : ;;  # silent on success — annotations are capped per level
   *)
-    echo "HIERARCHY[suite] APP NOT IN FOREGROUND — recent crashes:"
-    adb -s "$DEVICE" logcat -d 2>/dev/null | grep -E 'FATAL EXCEPTION|AndroidRuntime.*Exception|Process:.*has died' | tail -15 \
-      | sed 's/^/HIERARCHY[suite] logcat: /'
+    echo "HIERARCHY[suite] APP NOT IN FOREGROUND: ${FOCUS:-unknown}"
+    adb -s "$DEVICE" logcat -d 2>/dev/null | grep -E 'FATAL EXCEPTION|Process:.*has died' | tail -6 | tr '\n' '|' \
+      | sed 's/^/HIERARCHY[suite] crashes: /'
     ;;
 esac
 
@@ -232,42 +231,35 @@ for pattern in "${FLOWS[@]}"; do
     # collapse did not take, and the flow's failures are all downstream of
     # that rather than of the app.
     clean_system_ui
-    focus="$(adb -s "$DEVICE" shell dumpsys window 2>/dev/null | grep 'mCurrentFocus' | head -1 | cut -c1-200)"
-    echo "HIERARCHY[$name] pre-focus: ${focus:-unknown}"
+    pre_focus="$(adb -s "$DEVICE" shell dumpsys window 2>/dev/null | grep 'mCurrentFocus' | head -1 | cut -c1-200)"
     if run_maestro "$f"; then
       PASSED+=("$name")
     else
       FAILED=1
-      # The screen the failure left behind is the only diagnosis that can
-      # travel: the job log is truncated, artifact downloads are not
-      # reachable from every environment, and an assertion says what was
-      # expected, never what was there instead. Dump what is visible, one
-      # annotated line per distinct text — with markers for the dump itself
-      # (focus, byte count, raw head) so an empty result is explainable.
+      # Annotations are capped per level, so a failed flow gets a fixed
+      # budget of three lines: what it started as, what it ended as, and
+      # one diagnosis. Everything more only pushes the next flow's
+      # evidence past the cap.
       focus="$(adb -s "$DEVICE" shell dumpsys window 2>/dev/null | grep 'mCurrentFocus' | head -1 | cut -c1-200)"
+      echo "HIERARCHY[$name] pre-focus: ${pre_focus:-unknown}"
       echo "HIERARCHY[$name] focus: ${focus:-unknown}"
-      # If the flow ended anywhere but the app, the crash log says whether
-      # the process died or the flow simply navigated away.
       case "$focus" in
-        *"$PKG"*) : ;;
+        *"$PKG"*)
+          # Ended inside the app: the screen, as distinct visible texts.
+          texts="$(adb -s "$DEVICE" shell uiautomator dump /sdcard/hierarchy.xml >/dev/null 2>&1 \
+            && adb -s "$DEVICE" shell cat /sdcard/hierarchy.xml 2>/dev/null \
+            | grep -oE '(text|content-desc)="[^"]+"' | grep -v '=""' \
+            | sort -u | head -20 | tr '\n' ' ' | cut -c1-280)"
+          echo "HIERARCHY[$name] visible: ${texts:-none}"
+          ;;
         *)
-          adb -s "$DEVICE" logcat -d 2>/dev/null | grep -E 'FATAL EXCEPTION|AndroidRuntime.*Exception|Process:.*has died' | tail -12 \
-            | sed "s/^/HIERARCHY[$name] logcat: /"
+          # Ended outside the app: what is resumed now, and one merged
+          # line of crash evidence (or the admission there is none).
+          resumed="$(adb -s "$DEVICE" shell dumpsys activity activities 2>/dev/null | grep -E 'topResumedActivity|mResumedActivity' | head -1 | cut -c1-160)"
+          crashes="$(adb -s "$DEVICE" logcat -d 2>/dev/null | grep -E 'FATAL EXCEPTION|Process:.*has died' | tail -4 | tr '\n' '|')"
+          echo "HIERARCHY[$name] outside app; resumed: ${resumed:-unknown}; crashes: ${crashes:-none}"
           ;;
       esac
-      if adb -s "$DEVICE" shell uiautomator dump /sdcard/hierarchy.xml >/dev/null 2>&1; then
-        xml="$(adb -s "$DEVICE" shell cat /sdcard/hierarchy.xml 2>/dev/null)"
-        echo "HIERARCHY[$name] xml-bytes: ${#xml}"
-        printf '%s' "$xml" | head -c 400 | sed "s|^|HIERARCHY[$name] raw: |"
-        echo
-        printf '%s' "$xml" \
-          | grep -oE '(text|content-desc)="[^"]+"' \
-          | grep -v '=""' \
-          | sort -u | head -40 \
-          | sed "s|^|HIERARCHY[$name] |"
-      else
-        echo "HIERARCHY[$name] (uiautomator dump failed)"
-      fi
     fi
   done
 done
