@@ -380,6 +380,12 @@ jobs:
         with:
           api-level: 34
           arch: x86_64
+          # Without a profile the AVD gets a short generic screen, and half the
+          # suite failed on fold position alone: sheet fields, list rows and
+          # section tails that sit on-screen on a real phone were below the
+          # viewport here. A modern tall profile matches the devices the flows
+          # were written against (the action's own README example).
+          profile: pixel_7_pro
           disable-animations: true
           emulator-options: -no-snapshot -no-window -no-audio -no-boot-anim -camera-back none -gpu swiftshader_indirect
           # The notices are the only trail if something here dies before any

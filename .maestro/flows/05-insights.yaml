@@ -60,7 +60,13 @@ tags:
 - assertVisible: "Last 30 days"
 - assertVisible: "All time"
 
-# The ranked categories, capped at six with the tail summed.
+# The ranked categories, capped at six with the tail summed. The list sits
+# below whatever the viewport landed on, so it is scrolled to first.
+- scrollUntilVisible:
+    element:
+      text: "Transfer"
+    direction: DOWN
+    centerElement: true
 - assertVisible: "Transfer"
 - assertVisible: "Shopping"
 - assertVisible: "Grocery"

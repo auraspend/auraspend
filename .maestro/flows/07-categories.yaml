@@ -68,12 +68,24 @@ tags:
 # ── The editor refuses an empty name ────────────────────────────────────────
 - tapOn: "Add Category"
 - assertVisible: "Category Name"
+# The editor's Save can sit below the fold on shorter screens; a tapOn does
+# not scroll to its target, so the button is brought into view first.
+- scrollUntilVisible:
+    element:
+      text: "Save"
+    direction: DOWN
+    centerElement: true
 - tapOn: "Save"
 - assertVisible: "Category Name"
 
 # ── Create one ─────────────────────────────────────────────────────────────
 - tapOn: "Category Name"
 - inputText: "Maestro Test Category"
+- scrollUntilVisible:
+    element:
+      text: "Save"
+    direction: DOWN
+    centerElement: true
 - tapOn: "Save"
 
 # The new category is added to the end of the list, so it is scrolled to.

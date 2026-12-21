@@ -53,12 +53,15 @@ tags:
 # carries a content description, so it can be tapped by name.
 - tapOn: "Add transaction"
 
-# The sheet, open and expanded. The wait absorbs the sheet's open animation —
-# on a software-rendered CI emulator the assert can otherwise run before the
-# sheet has finished arriving and fail for timing alone.
-- extendedWaitUntil:
-    visible: "Merchant (optional)"
-    timeout: 10000
+# The sheet, open and expanded. The merchant field lives in the sheet's
+# scrollable middle — amount, keypad and category scroll when the screen is
+# short — so it is scrolled to rather than assumed on screen; on a tall
+# screen the scroll is a no-op.
+- scrollUntilVisible:
+    element:
+      text: "Merchant (optional)"
+    direction: DOWN
+    centerElement: true
 - assertVisible: "Save"
 - assertVisible: "Expense"
 

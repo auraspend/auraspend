@@ -60,6 +60,13 @@ tags:
 - assertVisible: "MESSAGES"
 - assertVisible: "SMS access"
 - assertVisible: "Review queue"
+# The fourth row in the section sits at the fold on shorter screens — the
+# rows above it fit, this one does not.
+- scrollUntilVisible:
+    element:
+      text: "Auto-categorize messages"
+    direction: DOWN
+    centerElement: true
 - assertVisible: "Auto-categorize messages"
 
 # ── Appearance ─────────────────────────────────────────────────────────────
