@@ -238,10 +238,25 @@ for pattern in "${FLOWS[@]}"; do
     adb -s "$DEVICE" shell am start -W -n "$LAUNCH_INTENT" >/dev/null 2>&1 || true
     sleep 1
     pre_focus="$(adb -s "$DEVICE" shell dumpsys window 2>/dev/null | grep 'mCurrentFocus' | head -1 | cut -c1-200)"
+    # Watch focus at 1 Hz while the flow runs. A flow can start with the
+    # app up and end on the launcher with no crash; without the timeline
+    # there is no way to tell whether the app left at second two (before
+    # the first tap) or at second forty (mid-scroll).
+    FOCUS_LOG="$(mktemp)"
+    ( for i in $(seq 1 400); do
+        adb -s "$DEVICE" shell dumpsys window 2>/dev/null | grep 'mCurrentFocus' | head -1 | cut -c1-110 | sed "s/^ *mCurrentFocus=Window{[^ ]* [^ ]* //; s/^/$i /"
+        sleep 1
+      done ) > "$FOCUS_LOG" 2>/dev/null &
+    POLL_PID=$!
     if run_maestro "$f"; then
       PASSED+=("$name")
+      kill "$POLL_PID" 2>/dev/null
+      wait "$POLL_PID" 2>/dev/null
+      rm -f "$FOCUS_LOG"
     else
       FAILED=1
+      kill "$POLL_PID" 2>/dev/null
+      wait "$POLL_PID" 2>/dev/null
       # Annotations are capped per level, so a failed flow gets a fixed
       # budget of three lines: what it started as, what it ended as, and
       # one diagnosis. Everything more only pushes the next flow's
@@ -249,6 +264,11 @@ for pattern in "${FLOWS[@]}"; do
       focus="$(adb -s "$DEVICE" shell dumpsys window 2>/dev/null | grep 'mCurrentFocus' | head -1 | cut -c1-200)"
       echo "HIERARCHY[$name] pre-focus: ${pre_focus:-unknown}"
       echo "HIERARCHY[$name] focus: ${focus:-unknown}"
+      # One line of transitions only: first second of each distinct
+      # focus window. A single-state timeline prints nothing.
+      timeline="$(awk '{t=$1; $1=""; sub(/^ /,""); if ($0!=prev) {printf "t%ss=%.90s; ", t, $0; prev=$0; n++}} END {if (n>1) printf "\n"}' "$FOCUS_LOG")"
+      [[ -n "$timeline" ]] && echo "HIERARCHY[$name] focus-timeline: $timeline"
+      rm -f "$FOCUS_LOG"
       case "$focus" in
         *"$PKG"*)
           # Ended inside the app: the screen, as distinct visible texts.

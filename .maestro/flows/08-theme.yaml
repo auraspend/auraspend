@@ -11,6 +11,10 @@ tags:
   - settings
   - theme
 ---
+- launchApp:
+    appId: com.awbuilds.auraspend.dev
+    stopApp: false
+
 # Leave an open sheet, then a pushed screen, if the last flow left the app
 # on one. `launchApp` brings the existing task forward and the navigation
 # stack comes back with it, so the app can resume on Settings, on
