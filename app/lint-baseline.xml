@@ -41,7 +41,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/awbuilds/auraspend/ui/classification/ClassificationViewModel.kt"
-            line="583"
+            line="678"
             column="13"/>
     </issue>
 
@@ -58,7 +58,7 @@
 
     <issue
         id="AndroidGradlePluginVersion"
-        message="A newer version of Gradle than 9.5.0 is available: 9.8.1"
+        message="A newer version of Gradle than 9.5.0 is available: 9.9.4"
         errorLine1="distributionUrl=https://services.gradle.org/distributions/gradle-9.5.0-bin.zip"
         errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
@@ -69,7 +69,7 @@
 
     <issue
         id="AndroidGradlePluginVersion"
-        message="A newer version of com.android.application than 9.3.1 is available: 9.4.1. (There is also a newer version of 9.3.𝑥 available, if upgrading to 9.4.1 is difficult: 9.3.3)"
+        message="A newer version of com.android.application than 9.3.1 is available: 9.5.3. (There is also a newer version of 9.3.𝑥 available, if upgrading to 9.5.3 is difficult: 9.3.3)"
         errorLine1="agp = &quot;9.3.1&quot;"
         errorLine2="      ~~~~~~~">
         <location
@@ -80,7 +80,7 @@
 
     <issue
         id="AndroidGradlePluginVersion"
-        message="A newer version of com.android.library than 9.3.1 is available: 9.4.1. (There is also a newer version of 9.3.𝑥 available, if upgrading to 9.4.1 is difficult: 9.3.3)"
+        message="A newer version of com.android.library than 9.3.1 is available: 9.5.3. (There is also a newer version of 9.3.𝑥 available, if upgrading to 9.5.3 is difficult: 9.3.3)"
         errorLine1="agp = &quot;9.3.1&quot;"
         errorLine2="      ~~~~~~~">
         <location
@@ -91,13 +91,90 @@
 
     <issue
         id="GradleDependency"
-        message="A newer version of androidx.core:core-ktx than 1.19.0 is available: 1.19.1"
+        message="A newer version of androidx.compose:compose-bom than 2026.09.00 is available: 2026.12.00"
+        errorLine1="composeBom = &quot;2026.09.00&quot;"
+        errorLine2="             ~~~~~~~~~~~~">
+        <location
+            file="../gradle/libs.versions.toml"
+            line="15"
+            column="14"/>
+    </issue>
+
+    <issue
+        id="GradleDependency"
+        message="A newer version of androidx.core:core-ktx than 1.19.0 is available: 1.20.0"
         errorLine1="coreKtx = &quot;1.19.0&quot;"
         errorLine2="          ~~~~~~~~">
         <location
             file="../gradle/libs.versions.toml"
-            line="14"
+            line="16"
             column="11"/>
+    </issue>
+
+    <issue
+        id="GradleDependency"
+        message="A newer version of androidx.activity:activity-compose than 1.13.0 is available: 1.13.1"
+        errorLine1="activityCompose = &quot;1.13.0&quot;"
+        errorLine2="                  ~~~~~~~~">
+        <location
+            file="../gradle/libs.versions.toml"
+            line="17"
+            column="19"/>
+    </issue>
+
+    <issue
+        id="GradleDependency"
+        message="A newer version of androidx.lifecycle:lifecycle-process than 2.11.0 is available: 2.11.1"
+        errorLine1="lifecycle = &quot;2.11.0&quot;"
+        errorLine2="            ~~~~~~~~">
+        <location
+            file="../gradle/libs.versions.toml"
+            line="18"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="GradleDependency"
+        message="A newer version of androidx.lifecycle:lifecycle-runtime-compose than 2.11.0 is available: 2.11.1"
+        errorLine1="lifecycle = &quot;2.11.0&quot;"
+        errorLine2="            ~~~~~~~~">
+        <location
+            file="../gradle/libs.versions.toml"
+            line="18"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="GradleDependency"
+        message="A newer version of androidx.lifecycle:lifecycle-runtime-ktx than 2.11.0 is available: 2.11.1"
+        errorLine1="lifecycle = &quot;2.11.0&quot;"
+        errorLine2="            ~~~~~~~~">
+        <location
+            file="../gradle/libs.versions.toml"
+            line="18"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="GradleDependency"
+        message="A newer version of androidx.lifecycle:lifecycle-viewmodel-compose than 2.11.0 is available: 2.11.1"
+        errorLine1="lifecycle = &quot;2.11.0&quot;"
+        errorLine2="            ~~~~~~~~">
+        <location
+            file="../gradle/libs.versions.toml"
+            line="18"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="GradleDependency"
+        message="A newer version of androidx.lifecycle:lifecycle-viewmodel-savedstate than 2.11.0 is available: 2.11.1"
+        errorLine1="lifecycle = &quot;2.11.0&quot;"
+        errorLine2="            ~~~~~~~~">
+        <location
+            file="../gradle/libs.versions.toml"
+            line="18"
+            column="13"/>
     </issue>
 
     <issue
@@ -107,7 +184,7 @@
         errorLine2="             ~~~~~~~~">
         <location
             file="../gradle/libs.versions.toml"
-            line="17"
+            line="19"
             column="14"/>
     </issue>
 
@@ -118,8 +195,19 @@
         errorLine2="       ~~~~~~~~">
         <location
             file="../gradle/libs.versions.toml"
-            line="20"
+            line="25"
             column="8"/>
+    </issue>
+
+    <issue
+        id="GradleDependency"
+        message="A newer version of androidx.biometric:biometric than 1.1.0 is available: 1.4.0"
+        errorLine1="androidxBiometric = &quot;1.1.0&quot;"
+        errorLine2="                    ~~~~~~~">
+        <location
+            file="../gradle/libs.versions.toml"
+            line="27"
+            column="21"/>
     </issue>
 
     <issue
@@ -129,7 +217,7 @@
         errorLine2="                   ~~~~~~~~">
         <location
             file="../gradle/libs.versions.toml"
-            line="24"
+            line="30"
             column="20"/>
     </issue>
 
@@ -140,24 +228,35 @@
         errorLine2="         ~~~~~~~">
         <location
             file="../gradle/libs.versions.toml"
-            line="31"
+            line="38"
             column="10"/>
     </issue>
 
     <issue
+        id="GradleDependency"
+        message="A newer version of androidx.test.uiautomator:uiautomator than 2.4.0 is available: 2.4.1"
+        errorLine1="uiautomator = &quot;2.4.0&quot;"
+        errorLine2="              ~~~~~~~">
+        <location
+            file="../gradle/libs.versions.toml"
+            line="45"
+            column="15"/>
+    </issue>
+
+    <issue
         id="NewerVersionAvailable"
-        message="A newer version of org.json:json than 20240303 is available: 20260814"
+        message="A newer version of org.json:json than 20240303 is available: 20261213"
         errorLine1="    testImplementation(&quot;org.json:json:20240303&quot;)"
         errorLine2="                       ~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="build.gradle.kts"
-            line="257"
+            line="316"
             column="24"/>
     </issue>
 
     <issue
         id="NewerVersionAvailable"
-        message="A newer version of org.jetbrains.kotlin.plugin.compose than 2.2.10 is available: 2.4.21"
+        message="A newer version of org.jetbrains.kotlin.plugin.compose than 2.2.10 is available: 2.5.0"
         errorLine1="kotlin = &quot;2.2.10&quot;"
         errorLine2="         ~~~~~~~~">
         <location
@@ -179,68 +278,145 @@
 
     <issue
         id="NewerVersionAvailable"
-        message="A newer version of com.squareup.okhttp3:okhttp than 4.12.0 is available: 5.5.0"
+        message="A newer version of net.zetetic:sqlcipher-android than 4.19.1 is available: 4.22.0"
+        errorLine1="sqlcipher = &quot;4.19.1&quot;"
+        errorLine2="            ~~~~~~~~">
+        <location
+            file="../gradle/libs.versions.toml"
+            line="24"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="NewerVersionAvailable"
+        message="A newer version of com.squareup.okhttp3:okhttp than 4.12.0 is available: 5.5.1"
         errorLine1="okhttp = &quot;4.12.0&quot;"
         errorLine2="         ~~~~~~~~">
         <location
             file="../gradle/libs.versions.toml"
-            line="23"
+            line="29"
             column="10"/>
     </issue>
 
     <issue
         id="NewerVersionAvailable"
-        message="A newer version of com.google.api-client:google-api-client than 2.9.0 is available: 2.9.1"
+        message="A newer version of com.google.api-client:google-api-client than 2.9.0 is available: 2.9.4"
         errorLine1="googleApiClient = &quot;2.9.0&quot;"
         errorLine2="                  ~~~~~~~">
         <location
             file="../gradle/libs.versions.toml"
-            line="25"
+            line="31"
             column="19"/>
     </issue>
 
     <issue
         id="NewerVersionAvailable"
-        message="A newer version of com.google.api-client:google-api-client-android than 2.9.0 is available: 2.9.1"
+        message="A newer version of com.google.api-client:google-api-client-android than 2.9.0 is available: 2.9.4"
         errorLine1="googleApiClient = &quot;2.9.0&quot;"
         errorLine2="                  ~~~~~~~">
         <location
             file="../gradle/libs.versions.toml"
-            line="25"
+            line="31"
             column="19"/>
     </issue>
 
     <issue
         id="NewerVersionAvailable"
-        message="A newer version of com.google.http-client:google-http-client-gson than 1.44.2 is available: 2.2.0"
+        message="A newer version of com.google.http-client:google-http-client-gson than 1.44.2 is available: 2.2.1"
         errorLine1="googleHttpClientGson = &quot;1.44.2&quot;"
         errorLine2="                       ~~~~~~~~">
         <location
             file="../gradle/libs.versions.toml"
-            line="27"
+            line="34"
             column="24"/>
     </issue>
 
     <issue
         id="NewerVersionAvailable"
-        message="A newer version of com.microsoft.onnxruntime:onnxruntime-android than 1.22.0 is available: 1.31.0"
-        errorLine1="onnxruntime = &quot;1.22.0&quot;"
-        errorLine2="              ~~~~~~~~">
+        message="A newer version of org.robolectric:robolectric than 4.17 is available: 4.18.1"
+        errorLine1="robolectric = &quot;4.17&quot;"
+        errorLine2="              ~~~~~~">
         <location
             file="../gradle/libs.versions.toml"
-            line="41"
+            line="42"
             column="15"/>
     </issue>
 
     <issue
-        id="PluralsCandidate"
-        message="Formatting %d followed by words (&quot;percent&quot;): This should probably be a plural rather than a string"
-        errorLine1="    &lt;string name=&quot;home_budget_percent_used&quot;>%1$s budget %2$d percent used&lt;/string>"
-        errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        id="NewerVersionAvailable"
+        message="A newer version of com.microsoft.onnxruntime:onnxruntime-android than 1.22.0 is available: 1.32.0"
+        errorLine1="onnxruntime = &quot;1.22.0&quot;"
+        errorLine2="              ~~~~~~~~">
         <location
-            file="src/main/res/values/strings.xml"
-            line="61"
-            column="5"/>
+            file="../gradle/libs.versions.toml"
+            line="52"
+            column="15"/>
+    </issue>
+
+    <issue
+        id="VisibleForTests"
+        message="This method should only be accessed from tests or within private scope"
+        errorLine1="    private val savedStateHandle: SavedStateHandle = SavedStateHandle()"
+        errorLine2="                                                     ~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/awbuilds/auraspend/ui/budget/BudgetViewModel.kt"
+            line="27"
+            column="54"/>
+    </issue>
+
+    <issue
+        id="VisibleForTests"
+        message="This method should only be accessed from tests or within private scope"
+        errorLine1="    private val savedStateHandle: SavedStateHandle = SavedStateHandle()"
+        errorLine2="                                                     ~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/awbuilds/auraspend/ui/budget/BudgetViewModel.kt"
+            line="27"
+            column="54"/>
+    </issue>
+
+    <issue
+        id="VisibleForTests"
+        message="This method should only be accessed from tests or within private scope"
+        errorLine1="    private val savedStateHandle: SavedStateHandle = SavedStateHandle()"
+        errorLine2="                                                     ~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/awbuilds/auraspend/ui/classification/ClassificationViewModel.kt"
+            line="66"
+            column="54"/>
+    </issue>
+
+    <issue
+        id="VisibleForTests"
+        message="This method should only be accessed from tests or within private scope"
+        errorLine1="    private val savedStateHandle: SavedStateHandle = SavedStateHandle()"
+        errorLine2="                                                     ~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/awbuilds/auraspend/ui/classification/ClassificationViewModel.kt"
+            line="66"
+            column="54"/>
+    </issue>
+
+    <issue
+        id="VisibleForTests"
+        message="This method should only be accessed from tests or within private scope"
+        errorLine1="    private val savedStateHandle: SavedStateHandle = SavedStateHandle()"
+        errorLine2="                                                     ~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/awbuilds/auraspend/ui/transaction/TransactionListViewModel.kt"
+            line="55"
+            column="54"/>
+    </issue>
+
+    <issue
+        id="VisibleForTests"
+        message="This method should only be accessed from tests or within private scope"
+        errorLine1="    private val savedStateHandle: SavedStateHandle = SavedStateHandle()"
+        errorLine2="                                                     ~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/awbuilds/auraspend/ui/transaction/TransactionListViewModel.kt"
+            line="55"
+            column="54"/>
     </issue>
 
     <issue
@@ -250,7 +426,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="280"
+            line="332"
             column="5"/>
     </issue>
 
@@ -261,7 +437,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="283"
+            line="335"
             column="5"/>
     </issue>
 
@@ -272,7 +448,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="315"
+            line="367"
             column="5"/>
     </issue>
 
@@ -283,7 +459,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="319"
+            line="371"
             column="5"/>
     </issue>
 
@@ -294,7 +470,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="321"
+            line="373"
             column="5"/>
     </issue>
 
@@ -305,7 +481,18 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="322"
+            line="374"
+            column="5"/>
+    </issue>
+
+    <issue
+        id="PluralsCandidate"
+        message="Formatting %d followed by words (&quot;percent&quot;): This should probably be a plural rather than a string"
+        errorLine1="    &lt;string name=&quot;home_budget_percent_used&quot;>%1$s budget %2$d percent used&lt;/string>"
+        errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings.xml"
+            line="694"
             column="5"/>
     </issue>
 
@@ -324,14 +511,14 @@
         id="TrustAllX509TrustManager"
         message="`checkClientTrusted` is empty, which could cause insecure network traffic due to trusting arbitrary TLS/SSL certificates presented by peers">
         <location
-            file="../../../.gradle/caches/modules-2/files-2.1/com.google.http-client/google-http-client/2.0.0/bcb2279b29d541ab39439b244feeef2bb9feacd8/google-http-client-2.0.0.jar"/>
+            file="../../../../.gradle/caches/modules-2/files-2.1/com.google.http-client/google-http-client/2.0.0/bcb2279b29d541ab39439b244feeef2bb9feacd8/google-http-client-2.0.0.jar"/>
     </issue>
 
     <issue
         id="TrustAllX509TrustManager"
         message="`checkServerTrusted` is empty, which could cause insecure network traffic due to trusting arbitrary TLS/SSL certificates presented by peers">
         <location
-            file="../../../.gradle/caches/modules-2/files-2.1/com.google.http-client/google-http-client/2.0.0/bcb2279b29d541ab39439b244feeef2bb9feacd8/google-http-client-2.0.0.jar"/>
+            file="../../../../.gradle/caches/modules-2/files-2.1/com.google.http-client/google-http-client/2.0.0/bcb2279b29d541ab39439b244feeef2bb9feacd8/google-http-client-2.0.0.jar"/>
     </issue>
 
     <issue
@@ -355,11 +542,11 @@
     <issue
         id="StaticFieldLeak"
         message="This field leaks a context object"
-        errorLine1="    private val context: Context"
+        errorLine1="    private val context: Context,"
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/awbuilds/auraspend/ui/classification/ClassificationViewModel.kt"
-            line="59"
+            line="61"
             column="5"/>
     </issue>
 
@@ -370,7 +557,7 @@
         errorLine2="                                                                 ~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/awbuilds/auraspend/ui/onboarding/OnboardingScreen.kt"
-            line="143"
+            line="161"
             column="66"/>
     </issue>
 
@@ -383,6 +570,17 @@
             file="src/main/java/com/awbuilds/auraspend/ui/designsystem/AnimatedMoney.kt"
             line="88"
             column="18"/>
+    </issue>
+
+    <issue
+        id="AutoboxingStateCreation"
+        message="Prefer `mutableIntStateOf` instead of `mutableStateOf`"
+        errorLine1="    var color by remember { mutableStateOf(initialColor) }"
+        errorLine2="                            ~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/awbuilds/auraspend/ui/category/CategoryManagementScreen.kt"
+            line="266"
+            column="29"/>
     </issue>
 
     <issue
@@ -447,7 +645,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="34"
+            line="32"
             column="13"/>
     </issue>
 
@@ -458,19 +656,19 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="99"
+            line="86"
             column="13"/>
     </issue>
 
     <issue
         id="UseOfNonLambdaOffsetOverload"
         message="State backed values should use the lambda overload of Modifier.offset"
-        errorLine1="                .offset(x = indicatorX)"
-        errorLine2="                 ~~~~~~">
+        errorLine1="                    .offset(x = indicatorX)"
+        errorLine2="                     ~~~~~~">
         <location
             file="src/main/java/com/awbuilds/auraspend/ui/designsystem/AuraSegmentedControl.kt"
-            line="76"
-            column="18"/>
+            line="84"
+            column="22"/>
     </issue>
 
     <issue
@@ -480,7 +678,7 @@
         errorLine2="                                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values-hi/strings.xml"
-            line="362"
+            line="414"
             column="40"/>
     </issue>
 
@@ -491,7 +689,7 @@
         errorLine2="                                       ~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="377"
+            line="429"
             column="40"/>
     </issue>
 
@@ -502,7 +700,7 @@
         errorLine2="                                             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values-hi/strings.xml"
-            line="387"
+            line="441"
             column="46"/>
     </issue>
 
@@ -513,7 +711,7 @@
         errorLine2="                                             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="402"
+            line="456"
             column="46"/>
     </issue>
 
@@ -524,7 +722,7 @@
         errorLine2="                                                  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values-hi/strings.xml"
-            line="421"
+            line="475"
             column="51"/>
     </issue>
 
@@ -535,7 +733,7 @@
         errorLine2="                                              ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values-hi/strings.xml"
-            line="422"
+            line="476"
             column="47"/>
     </issue>
 
@@ -546,7 +744,7 @@
         errorLine2="                                                  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="436"
+            line="490"
             column="51"/>
     </issue>
 
@@ -557,7 +755,7 @@
         errorLine2="                                              ~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="437"
+            line="491"
             column="47"/>
     </issue>
 
@@ -582,23 +780,23 @@
     <issue
         id="UseKtx"
         message="Use the KTX extension function `SharedPreferences.edit` instead?"
-        errorLine1="                        prefs.edit().putString(&quot;theme_mode&quot;, mode.name).apply()"
-        errorLine2="                        ~~~~~~~~~~~~">
+        errorLine1="                            prefs.edit().putString(&quot;theme_mode&quot;, mode.name).apply()"
+        errorLine2="                            ~~~~~~~~~~~~">
         <location
             file="src/main/java/com/awbuilds/auraspend/MainActivity.kt"
-            line="56"
-            column="25"/>
+            line="86"
+            column="29"/>
     </issue>
 
     <issue
         id="UseKtx"
         message="Use the KTX extension function `SharedPreferences.edit` instead?"
-        errorLine1="                        prefs.edit().putBoolean(&quot;dynamic_color&quot;, enabled).apply()"
-        errorLine2="                        ~~~~~~~~~~~~">
+        errorLine1="                            prefs.edit().putBoolean(&quot;dynamic_color&quot;, enabled).apply()"
+        errorLine2="                            ~~~~~~~~~~~~">
         <location
             file="src/main/java/com/awbuilds/auraspend/MainActivity.kt"
-            line="61"
-            column="25"/>
+            line="91"
+            column="29"/>
     </issue>
 
     <issue
@@ -619,19 +817,19 @@
         errorLine2="                        ~~~~~~~~~~~~">
         <location
             file="src/main/java/com/awbuilds/auraspend/ui/navigation/NavGraph.kt"
-            line="206"
+            line="270"
             column="25"/>
     </issue>
 
     <issue
         id="UseKtx"
         message="Use the KTX extension function `SharedPreferences.edit` instead?"
-        errorLine1="                                prefs.edit().putBoolean(&quot;onboarding_completed&quot;, true).apply()"
-        errorLine2="                                ~~~~~~~~~~~~">
+        errorLine1="            prefs.edit().putBoolean(&quot;onboarding_completed&quot;, true).apply()"
+        errorLine2="            ~~~~~~~~~~~~">
         <location
             file="src/main/java/com/awbuilds/auraspend/ui/navigation/NavGraph.kt"
-            line="579"
-            column="33"/>
+            line="629"
+            column="13"/>
     </issue>
 
     <issue
@@ -648,12 +846,12 @@
     <issue
         id="UseKtx"
         message="Use the KTX extension function `String.toUri` instead?"
-        errorLine1="                            Intent(Intent.ACTION_VIEW, Uri.parse(GITHUB_URL))"
-        errorLine2="                                                       ~~~~~~~~~~~~~~~~~~~~~">
+        errorLine1="                    Intent(Intent.ACTION_VIEW, Uri.parse(GITHUB_URL))"
+        errorLine2="                                               ~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/awbuilds/auraspend/ui/settings/SettingsScreen.kt"
-            line="402"
-            column="56"/>
+            line="1067"
+            column="48"/>
     </issue>
 
     <issue
@@ -663,7 +861,7 @@
         errorLine2="        ~~~~~~~~~~~~">
         <location
             file="src/main/java/com/awbuilds/auraspend/data/classification/SmsIngestor.kt"
-            line="87"
+            line="88"
             column="9"/>
     </issue>
 
@@ -674,7 +872,7 @@
         errorLine2="                       ~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="build.gradle.kts"
-            line="257"
+            line="316"
             column="24"/>
     </issue>
 
