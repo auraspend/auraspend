@@ -45,6 +45,14 @@ tags:
 
 - assertVisible: "SPENT THIS MONTH"
 - assertVisible: "Where it went"
+# The strip sits right below the fold after centering the section above it,
+# and whether it peeks over depends on the data's heights — scroll to it
+# rather than hoping the viewport landed with it visible.
+- scrollUntilVisible:
+    element:
+      text: "Daily spending"
+    direction: DOWN
+    centerElement: true
 - assertVisible: "Daily spending"
 
 # The period selector: this month, the last 30 days, all time.

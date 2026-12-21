@@ -90,7 +90,11 @@ tags:
 - eraseText: 6
 
 # A search that matches nothing must say so rather than show an empty list.
+# The keyboard is dismissed first: it covers the lower half of the screen
+# where the empty state is centred, and what the assertion should judge is
+# the list, not the IME.
 - inputText: "zzzznotathing"
+- hideKeyboard
 - assertVisible: "No matching transactions"
 - tapOn: "Search merchant or note"
 - eraseText: 13

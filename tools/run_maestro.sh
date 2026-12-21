@@ -189,12 +189,18 @@ for pattern in "${FLOWS[@]}"; do
       # travel: the job log is truncated, artifact downloads are not
       # reachable from every environment, and an assertion says what was
       # expected, never what was there instead. Dump what is visible, one
-      # annotated line per distinct text.
+      # annotated line per distinct text — with markers for the dump itself
+      # (focus, byte count, raw head) so an empty result is explainable.
+      focus="$(adb -s "$DEVICE" shell dumpsys window 2>/dev/null | grep -o 'mCurrentFocus=[^ ]*' | head -1)"
+      echo "HIERARCHY[$name] focus: ${focus:-unknown}"
       if adb -s "$DEVICE" shell uiautomator dump /sdcard/hierarchy.xml >/dev/null 2>&1; then
-        adb -s "$DEVICE" shell cat /sdcard/hierarchy.xml 2>/dev/null \
-          | tr '<' '\n' \
-          | grep -E 'text="[^"]+"|content-desc="[^"]+"' \
-          | sed -E 's/.*((text|content-desc)="[^"]+").*/\1/' \
+        xml="$(adb -s "$DEVICE" shell cat /sdcard/hierarchy.xml 2>/dev/null)"
+        echo "HIERARCHY[$name] xml-bytes: ${#xml}"
+        printf '%s' "$xml" | head -c 400 | sed "s|^|HIERARCHY[$name] raw: |"
+        echo
+        printf '%s' "$xml" \
+          | grep -oE '(text|content-desc)="[^"]+"' \
+          | grep -v '=""' \
           | sort -u | head -40 \
           | sed "s|^|HIERARCHY[$name] |"
       else

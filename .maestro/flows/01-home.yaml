@@ -72,14 +72,15 @@ tags:
 - assertVisible: ".*\\d{1,2} (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)"
 - assertVisible: ".*\\d.*"
 
-# The budget rings, in a carousel. The order is spend-dependent (rings sort
-# by how full they are), so which card is first follows the calendar: scroll
-# each card into view instead of assuming the first one is Food & Dining.
+# The budget rings, in a carousel. The section header can sit at the fold
+# with the row itself still below it — the list scrolls down to the card
+# first (a horizontal swipe on an off-screen row does nothing), and the
+# order within the row follows the data, so Grocery is scrolled to too.
 - assertVisible: "All budgets"
 - scrollUntilVisible:
     element:
       text: "Food & Dining"
-    direction: RIGHT
+    direction: DOWN
     centerElement: true
 - assertVisible: "Food & Dining"
 - assertVisible: "of ₹8,000"
