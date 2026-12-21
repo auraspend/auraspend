@@ -87,8 +87,18 @@ adb -s "$DEVICE" get-state >/dev/null || { echo "device $DEVICE is not ready"; e
 # stayon keeps it awake for the whole run; dismiss/collapse clean up
 # anything a previous step already pulled down.
 adb -s "$DEVICE" shell svc power stayon true >/dev/null
-adb -s "$DEVICE" shell wm dismiss-keyguard >/dev/null 2>&1 || true
-adb -s "$DEVICE" shell cmd statusbar collapse >/dev/null 2>&1 || true
+
+# Close anything the system has pulled down: quick settings, system
+# dialogs, keyguard. `cmd statusbar collapse` on its own can leave the
+# shade up (other test harnesses hit this too), so CLOSE_SYSTEM_DIALOGS
+# goes with it, and a beat is allowed for the animation to finish.
+clean_system_ui() {
+  adb -s "$DEVICE" shell cmd statusbar collapse >/dev/null 2>&1 || true
+  adb -s "$DEVICE" shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS >/dev/null 2>&1 || true
+  adb -s "$DEVICE" shell wm dismiss-keyguard >/dev/null 2>&1 || true
+  sleep 1
+}
+clean_system_ui
 
 # A physical device is allowed, but only when it was named — and only the dev
 # package is ever touched, never com.awbuilds.auraspend.
@@ -176,8 +186,7 @@ if [[ $DO_SEED -eq 1 ]]; then
   # Re-assert after the long build: something may still have pulled the
   # shade down while the suite was not looking.
   adb -s "$DEVICE" shell svc power stayon true >/dev/null
-  adb -s "$DEVICE" shell wm dismiss-keyguard >/dev/null 2>&1 || true
-  adb -s "$DEVICE" shell cmd statusbar collapse >/dev/null 2>&1 || true
+  clean_system_ui
 fi
 
 # ── 4. The suite ───────────────────────────────────────────────────────────
@@ -198,9 +207,13 @@ for pattern in "${FLOWS[@]}"; do
     printf '\n--- %s ---\n' "$name"
     # Every flow starts from a clean system UI: something during the run
     # (a swipe that starts too high, a system prompt) can leave the shade
-    # down, and one flow's leak would fail every flow after it.
-    adb -s "$DEVICE" shell cmd statusbar collapse >/dev/null 2>&1 || true
-    adb -s "$DEVICE" shell wm dismiss-keyguard >/dev/null 2>&1 || true
+    # down, and one flow's leak would fail every flow after it. The focus
+    # line proves whether the cleanup held — if it says systemui here, the
+    # collapse did not take, and the flow's failures are all downstream of
+    # that rather than of the app.
+    clean_system_ui
+    focus="$(adb -s "$DEVICE" shell dumpsys window 2>/dev/null | grep 'mCurrentFocus' | head -1 | cut -c1-200)"
+    echo "HIERARCHY[$name] pre-focus: ${focus:-unknown}"
     if run_maestro "$f"; then
       PASSED+=("$name")
     else
@@ -211,7 +224,7 @@ for pattern in "${FLOWS[@]}"; do
       # expected, never what was there instead. Dump what is visible, one
       # annotated line per distinct text — with markers for the dump itself
       # (focus, byte count, raw head) so an empty result is explainable.
-      focus="$(adb -s "$DEVICE" shell dumpsys window 2>/dev/null | grep -o 'mCurrentFocus=[^ ]*' | head -1)"
+      focus="$(adb -s "$DEVICE" shell dumpsys window 2>/dev/null | grep 'mCurrentFocus' | head -1 | cut -c1-200)"
       echo "HIERARCHY[$name] focus: ${focus:-unknown}"
       if adb -s "$DEVICE" shell uiautomator dump /sdcard/hierarchy.xml >/dev/null 2>&1; then
         xml="$(adb -s "$DEVICE" shell cat /sdcard/hierarchy.xml 2>/dev/null)"
