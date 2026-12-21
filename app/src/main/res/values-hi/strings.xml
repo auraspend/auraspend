@@ -162,7 +162,7 @@
     <string name="settings_import_csv">CSV से आयात करें</string>
     <string name="settings_import_csv_subtitle">CSV फ़ाइल से लेन-देन पुनर्स्थापित करें</string>
     <string name="settings_drive_backup">Google Drive पर बैकअप लें</string>
-    <string name="settings_drive_backup_subtitle">अपने डेटा की एक कॉपी Google Drive में सहेजें</string>
+    <string name="settings_drive_backup_subtitle">Google Drive में अपने डेटा की एन्क्रिप्टेड कॉपी सहेजें</string>
     <string name="settings_drive_restore">Google Drive से रिस्टोर करें</string>
     <string name="settings_drive_restore_subtitle">इस डिवाइस का डेटा बैकअप से बदलें</string>
     <string name="settings_drive_backup_success">बैकअप Google Drive में सहेजा गया।</string>
@@ -170,6 +170,15 @@
     <string name="settings_drive_restore_confirm_title">Google Drive से रिस्टोर करें?</string>
     <string name="settings_drive_restore_confirm_message">यह इस डिवाइस के सभी लेन-देन, बजट, सदस्यताएँ, लक्ष्य और श्रेणियाँ Google Drive में मौजूद बैकअप से बदल देगा। इसे पूर्ववत नहीं किया जा सकता।</string>
     <string name="action_restore">रिस्टोर करें</string>
+    <string name="backup_password_title">इस बैकअप को एन्क्रिप्ट करें</string>
+    <string name="backup_password_message">बैकअप फ़ाइल के लिए एक पासवर्ड चुनें। इसे रिस्टोर करने के लिए वही पासवर्ड चाहिए — भूल जाने पर वह वापस नहीं मिलेगा।</string>
+    <string name="backup_password_label">पासवर्ड</string>
+    <string name="backup_password_confirm_label">पासवर्ड की पुष्टि करें</string>
+    <string name="backup_password_mismatch">पासवर्ड मेल नहीं खाते</string>
+    <string name="backup_password_too_short">कम से कम 8 अक्षरों का उपयोग करें</string>
+    <string name="restore_password_title">एन्क्रिप्टेड बैकअप</string>
+    <string name="restore_password_message">यह बैकअप पासवर्ड से सुरक्षित है। जो पासवर्ड इसे बनाते समेलगाया गया था, वह दर्ज करें।</string>
+    <string name="restore_password_wrong">गलत पासवर्ड। बैकअप रिस्टोर नहीं हुआ।</string>
     <string name="settings_currency">मुद्रा</string>
     <string name="settings_currency_device_default">आपके डिवाइस के अनुसार</string>
     <string name="currency_picker_device_default">मेरे डिवाइस के अनुसार रखें</string>

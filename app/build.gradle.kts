@@ -4,6 +4,9 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.ksp)
     alias(libs.plugins.kotlin.compose)
+    // Coverage instrumentation for the unit-test suite; the XML report is
+    // generated and uploaded by pr_check.yml after testProdDebugUnitTest.
+    alias(libs.plugins.kover)
 }
 
 // Release signing credentials live in secrets.properties (gitignored). The file is optional:
@@ -69,6 +72,15 @@ android {
         // which is the place to change your mind.
         ndk {
             abiFilters += listOf("arm64-v8a", "armeabi-v7a")
+
+            // CI's Maestro emulator is x86_64 — GitHub-hosted runners cannot
+            // accelerate an arm64 image — and the suite's APK build passes
+            // -PciTestAbis so the emulator ABI rides along for that build
+            // alone. No release or Play build passes the property, so the
+            // size numbers and the ChromeOS decision above are untouched.
+            if (project.hasProperty("ciTestAbis")) {
+                abiFilters += "x86_64"
+            }
         }
     }
 
@@ -247,6 +259,8 @@ dependencies {
     implementation(libs.androidx.lifecycle.runtime.ktx)
     // viewModel() + ViewModelStoreOwner-scoped factories (survives rotation).
     implementation(libs.androidx.lifecycle.viewmodel.compose)
+    // createSavedStateHandle(): filters/drafts survive process death.
+    implementation(libs.androidx.lifecycle.viewmodel.savedstate)
     // Foreground/background process detection for background classification.
     implementation(libs.androidx.lifecycle.process)
     implementation(libs.androidx.lifecycle.runtime.compose)

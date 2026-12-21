@@ -25,7 +25,8 @@ Living documents this file defers to:
   `unrecognized_sms` triage table.
 - **Core** — budgets, subscriptions, savings goals, insights (charts,
   month-over-month), CSV in/out, and Google Drive backup & restore from
-  Settings → Data (handoff 0025).
+  Settings → Data (handoff 0025), with the backup file encrypted under a
+  password-derived key (PBKDF2 + AES-GCM; handoff 0086).
 - **UI** — the Aurora design system, 4 tabs + centre FAB, redesigned
   dashboard/Activity/Plan/Insights/Settings/onboarding, empty/loading/error
   states, EN + Hindi, edge-to-edge, System/Light/Dark/AMOLED themes.
@@ -52,8 +53,6 @@ the record first if you want to revisit:
 
 Unbuilt, uncommitted, not promises — roughly in the order they would pay off:
 
-- **Encrypt the Drive backup file** (password-derived key, standard crypto —
-  the file is plain JSON today).
 - **Tags** on transactions, with filter chips.
 - **Opt-in local notifications**: budget thresholds and bill reminders
   (on-device only).

@@ -12,6 +12,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -147,7 +148,9 @@ fun AnalyticsScreen(
     onOpenMerchant: (String) -> Unit = {}
 ) {
     val extended = MaterialTheme.extendedColors
-    var period by remember { mutableStateOf(StatsPeriod.THIS_MONTH) }
+    // rememberSaveable: the selected period survives process death (the enum
+    // is Serializable, which canBeSavedToBundle accepts) as well as rotation.
+    var period by rememberSaveable { mutableStateOf(StatsPeriod.THIS_MONTH) }
     val zone = ZoneId.systemDefault()
 
     val scoped = remember(transactions, period) {

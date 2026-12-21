@@ -11,23 +11,13 @@ tags:
 ---
 - launchApp:
     appId: com.awbuilds.auraspend.dev
+    stopApp: false
 
 # Leave an open sheet, then a pushed screen, if the last flow left the app
 # on one. `launchApp` brings the existing task forward and the navigation
 # stack comes back with it, so the app can resume on Settings, on
 # Categories, or with the currency sheet open — none of which have a
 # navigation bar to tap.
-- runFlow:
-    when:
-      visible: "Close sheet"
-    commands:
-      - tapOn: "Close sheet"
-- runFlow:
-    when:
-      visible: "Back"
-    commands:
-      - back
-
 - tapOn: "Plan"
 
 # The list keeps its scroll position between launches, so every flow scrolls
@@ -59,6 +49,13 @@ tags:
 - assertVisible: "of ₹9,000"
 - assertVisible: "Transport"
 - assertVisible: "Shopping"
+# The fifth row sits below the fold on shorter screens — the rows above it
+# fit, this one does not, so it is scrolled to rather than assumed visible.
+- scrollUntilVisible:
+    element:
+      text: "Entertainment"
+    direction: DOWN
+    centerElement: true
 - assertVisible: "Entertainment"
 
 # ── Savings goals ──────────────────────────────────────────────────────────

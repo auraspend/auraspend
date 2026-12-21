@@ -122,8 +122,28 @@ jobs:
       # baseline profile, the test suite and lint could all break without a
       # single red build.
 
+      # The failure lines are re-emitted as annotations by ci_gradle.sh: the
+      # raw log lives on a storage host that is not reachable from every
+      # environment, and "exit code 1" alone sends you digging for a compiler
+      # message.
       - name: Unit tests (prod debug)
-        run: ./gradlew testProdDebugUnitTest
+        run: ./tools/ci_gradle.sh testProdDebugUnitTest
+
+      # Kover instruments the test run above; this materialises the XML/HTML
+      # report from it and uploads it, so coverage is visible per PR without
+      # anyone running a report locally. No threshold yet — the baseline is
+      # not established, and a number nobody agreed to is a number that gets
+      # lowered.
+      - name: Coverage report (Kover)
+        run: ./tools/ci_gradle.sh :app:koverXmlReportProdDebug
+
+      - name: Upload coverage report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-report
+          path: app/build/reports/kover/
+          if-no-files-found: ignore
 
       # The instrumented (device) tests are the only coverage for the native
       # paths — the encoder JNI, and now SQLCipher's plaintext upgrade — because
@@ -133,31 +153,31 @@ jobs:
       # `insertTransactionIfAbsent` in 0026, and nothing here noticed for five
       # releases because the device tests only compile when a phone is attached.
       - name: Instrumented tests compile (dev debug)
-        run: ./gradlew :app:compileDevDebugAndroidTestKotlin
+        run: ./tools/ci_gradle.sh :app:compileDevDebugAndroidTestKotlin
 
       - name: Lint (dev debug)
-        run: ./gradlew :app:lintDevDebug
+        run: ./tools/ci_gradle.sh :app:lintDevDebug
 
       - name: Lint (prod debug)
-        run: ./gradlew :app:lintProdDebug
+        run: ./tools/ci_gradle.sh :app:lintProdDebug
 
       - name: Build dev flavor
-        run: ./gradlew assembleDevDebug
+        run: ./tools/ci_gradle.sh assembleDevDebug
 
       - name: Build prod flavor
-        run: ./gradlew assembleProdDebug
+        run: ./tools/ci_gradle.sh assembleProdDebug
 
       # The F-Droid flavor must keep compiling without the Google dependencies
       # (ADR 0012) — a merge that assumes a Drive-only type in shared code fails
       # here, not on fdroiddata's buildserver.
       - name: Build fdroid flavor (no Google dependencies)
-        run: ./gradlew assembleFdroidDebug
+        run: ./tools/ci_gradle.sh assembleFdroidDebug
 
       # Compiles the Macrobenchmark module and the R8-minified release variant,
       # which is what actually consumes app/src/main/baseline-prof.txt. Without
       # this, profile drift is invisible until someone runs it by hand.
       - name: Build benchmark variant + module
-        run: ./gradlew :app:assembleProdRelease :benchmark:assemble
+        run: ./tools/ci_gradle.sh :app:assembleProdRelease :benchmark:assemble
 
       # ── Release gates ───────────────────────────────────────────────────────
       # tools/verify_r8_release.sh is documented as mandatory after touching
@@ -252,3 +272,214 @@ jobs:
             app/build/reports/lint-results-*.html
             app/build/reports/lint-results-*.xml
           if-no-files-found: ignore
+
+  # The suite that proves the app is actually drivable: onboarding, home,
+  # quick add, activity, plan, insights, settings, categories, theme,
+  # currency, app lock, smart add, review queue and delete-data — against a
+  # real emulator, with demo data seeded through the app's own instrumentation
+  # (tools/run_maestro.sh). Unit tests cannot see a permission dialog, a
+  # locale-dependent rupee grouping, or a flow that cannot be tapped.
+  #
+  # Skipped for PRs that cannot change what the suite sees (docs, site,
+  # workflow-only edits) — same fail-open rule as the release gates: an
+  # unreadable file list runs the suite rather than skipping it.
+  maestro:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Check whether the suite can be affected
+        id: gate
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          files="$(gh pr view "${{ github.event.pull_request.number }}" \
+                     --json files --jq '.files[].path' 2>/dev/null || true)"
+          if [ -z "$files" ]; then
+            echo "::warning::could not read the PR file list — running Maestro"
+            echo "run=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if printf '%s\n' "$files" | grep -qE \
+              '^(app/|build\.gradle\.kts|settings\.gradle\.kts|gradle/|\.maestro/|\.github/workflows/pr_check\.yml$|tools/(run_maestro|ci_maestro)\.sh)'; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Set up JDK 17
+        if: steps.gate.outputs.run == 'true'
+        uses: actions/setup-java@v5
+        with:
+          java-version: 17
+          distribution: 'temurin'
+
+      - name: Setup Gradle
+        if: steps.gate.outputs.run == 'true'
+        uses: gradle/actions/setup-gradle@v6
+
+      - name: Cache Gradle distributions
+        if: steps.gate.outputs.run == 'true'
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/wrapper/dists
+          key: ${{ runner.os }}-gradle-wrapper-${{ hashFiles('gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: |
+            ${{ runner.os }}-gradle-wrapper-
+
+      # Same platform as the build job: the suite assembles the app itself
+      # (run_maestro.sh builds the APK and the instrumentation seeder), and
+      # compileSdk is 37.
+      - name: Accept SDK licenses & install platform 37
+        if: steps.gate.outputs.run == 'true'
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" "build-tools;36.0.0" > /dev/null
+
+      - name: Enable KVM for the emulator
+        if: steps.gate.outputs.run == 'true'
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      # Pre-install the system image in a visible step: the emulator action
+      # installs it itself, but a failure inside the action reports only
+      # "process failed with exit code 1", while a failure here says which
+      # package could not be downloaded.
+      - name: Install the emulator system image
+        if: steps.gate.outputs.run == 'true'
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "system-images;android-34;default;x86_64"
+
+      - name: Install Maestro
+        if: steps.gate.outputs.run == 'true'
+        run: |
+          curl -Ls https://get.maestro.mobile.dev | bash
+          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+
+      # Built in a plain step, not inside the emulator action's script: the
+      # suite launches the app in its first flow, so the APKs have to exist
+      # before run_maestro.sh starts — and Gradle runs in a clean environment
+      # where a failure annotates like every other build step.
+      # -PciTestAbis adds x86_64 to abiFilters for this build only: the
+      # emulator is x86_64 and the shipped APKs are deliberately arm-only,
+      # so without the property the install fails INSTALL_FAILED_NO_MATCHING_ABIS.
+      - name: Build the APKs for the suite
+        if: steps.gate.outputs.run == 'true'
+        run: ./tools/ci_gradle.sh :app:assembleDevDebug :app:assembleDevDebugAndroidTest -PciTestAbis
+
+      - name: Run the Maestro suite
+        if: steps.gate.outputs.run == 'true'
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          # Without a profile the AVD gets a short generic screen, and half the
+          # suite failed on fold position alone: sheet fields, list rows and
+          # section tails that sit on-screen on a real phone were below the
+          # viewport here. A modern tall profile matches the devices the flows
+          # were written against (the action's own README example).
+          profile: pixel_7_pro
+          disable-animations: true
+          emulator-options: -no-snapshot -no-window -no-audio -no-boot-anim -camera-back none -gpu swiftshader_indirect
+          # The notices are the only trail if something here dies before any
+          # error line is printed: their presence (or absence) in the
+          # annotations says whether the script ran at all.
+          # android-emulator-runner splits this block LINE BY LINE and runs each
+          # line as its own `sh -c` (script-parser.ts). Every line must be one
+          # complete, standalone shell command: no if/fi, no braces across
+          # lines, no backslash continuations. Comments are dropped by the
+          # parser. A multi-line construct dies as `sh exit 2` before any
+          # handler can run — which is exactly what happened before.
+          script: |
+            echo "::notice::[maestro] script started; adb: $(command -v adb || echo MISSING)"
+            echo "::notice::[maestro] waiting up to 60s for the device"
+            timeout 60 adb wait-for-device || { echo "::error::[maestro] no device visible to adb within 60s"; adb devices; exit 1; }
+            adb devices
+            out=$(timeout 300 adb install -r app/build/outputs/apk/dev/debug/app-dev-debug.apk 2>&1) || { echo "::error::[maestro] dev APK install failed: $(printf '%s' "$out" | tr '\n' '|' | tail -c 700) | devices: $(adb devices | tail -n +2 | tr '\n' ' ')"; exit 1; }
+            echo "::notice::[maestro] dev APK installed"
+            out=$(timeout 300 adb install -r app/build/outputs/apk/androidTest/dev/debug/app-dev-debug-androidTest.apk 2>&1) || { echo "::error::[maestro] androidTest APK install failed: $(printf '%s' "$out" | tr '\n' '|' | tail -c 700) | devices: $(adb devices | tail -n +2 | tr '\n' ' ')"; exit 1; }
+            echo "::notice::[maestro] androidTest APK installed; running suite"
+            ./tools/ci_maestro.sh
+
+      - name: Upload Maestro results
+        if: always() && steps.gate.outputs.run == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: maestro-results
+          path: ~/.maestro/tests
+          if-no-files-found: ignore
+
+  # Lint fails when a baseline entry no longer reproduces:
+  #   "N errors/warnings were listed in the baseline file but not found in the
+  #    project; perhaps they have been fixed?"
+  # AGENTS.md's remedy is a deliberate updateLintBaseline — hand-editing
+  # lint-baseline.xml guesses which entries went stale. This job runs only
+  # after a failed build, annotates exactly what the regeneration removed, and
+  # pushes the refreshed file back to the PR branch when it changed. A fresh
+  # baseline produces no diff, so the job cannot loop. The push itself does
+  # not trigger a new run (GitHub does not chain workflow runs for
+  # GITHUB_TOKEN pushes); the next push or re-run picks the new baseline up.
+  refresh-lint-baseline:
+    name: Refresh lint baseline (after failed build)
+    needs: build
+    if: failure()
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.head_ref }}
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v5
+
+      # Every step opens with a notice: the previous run of this job failed
+      # with a bare "exit code 1" and no annotation, so the first line of
+      # each step is the only way to tell from here which one died.
+      # The package id must match the build job exactly: platforms;android-37
+      # (no .0) does not exist and sdkmanager exits 1.
+      - name: Install Android SDK packages
+        run: |
+          echo "::notice::[baseline] installing SDK packages"
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          out=$("$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" "build-tools;36.0.0" 2>&1) || { echo "::error::[baseline] sdkmanager failed: $(printf '%s' "$out" | tr '\n' '|' | tail -c 700)"; exit 1; }
+
+      - name: Regenerate the baseline from the current tree
+        run: |
+          echo "::notice::[baseline] running updateLintBaseline (ci_gradle annotates its own failures)"
+          ./tools/ci_gradle.sh updateLintBaseline
+
+      - name: Annotate and push the regenerated baseline
+        run: |
+          set -uo pipefail
+          echo "::notice::[baseline] checking whether the regeneration changed anything"
+          if git diff --quiet -- app/lint-baseline.xml; then
+            echo "::notice::[baseline] updateLintBaseline made no change; this build failed for another reason"
+            exit 0
+          fi
+          echo "::notice::[baseline] baseline changed; delta follows (truncated)"
+          git diff -U0 -- app/lint-baseline.xml | grep -E '^[-+][^-+]' | head -44 | sed 's/^/::notice::[baseline] /' || true
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- app/lint-baseline.xml
+          if git diff --cached --quiet; then
+            echo "::notice::[baseline] nothing staged after add"
+            exit 0
+          fi
+          git commit -m "chore(lint): regenerate the baseline for the current tree"
+          echo "::notice::[baseline] committed; pushing to ${GITHUB_HEAD_REF}"
+          push_out=$(git push origin "HEAD:refs/heads/${GITHUB_HEAD_REF}" 2>&1) || { echo "::error::[baseline] push failed: ${push_out}"; exit 1; }
+          echo "::notice::[baseline] pushed regenerated lint-baseline.xml; push or re-run to see lint pass"

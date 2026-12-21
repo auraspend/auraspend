@@ -32,48 +32,61 @@ tags:
 ---
 - launchApp:
     appId: com.awbuilds.auraspend.dev
+    stopApp: false
 
-# Leave an open sheet, then a pushed screen, if the last flow left the app
-# on one. `launchApp` brings the existing task forward and the navigation
-# stack comes back with it, so the app can resume on Settings, on
-# Categories, or with the currency sheet open — none of which have a
-# navigation bar to tap.
-- runFlow:
-    when:
-      visible: "Close sheet"
-    commands:
-      - tapOn: "Close sheet"
-- runFlow:
-    when:
-      visible: "Back"
-    commands:
-      - back
+# No sheet-or-backstack cleanup: the runner force-stops the app and
+# starts it fresh before every flow, so there is never a leftover sheet
+# or pushed screen — and the when-visible checks that used to probe for
+# one polled for twenty seconds and pressed Back at the root, finishing
+# the activity onto the launcher.
+# No Home-tab tap: the runner force-stopped and started the app, which
+# lands on the start destination — Home — by construction. The tap used
+# to sit here, and the focus timeline put the app's exit to the launcher
+# about a second after it completed.
 
-# Make sure this is the Home tab.
-- tapOn: "Home"
-
-# Back to the top of the list.
-- scrollUntilVisible:
-    element:
-      text: "AVAILABLE"
-    direction: UP
-    centerElement: true
+# No scroll-to-top here. The suite force-stops the app after seeding, so
+# every flow launches onto a fresh task with the list already at the top.
+# The two ways of "restoring" that position are both unusable on the CI
+# emulator: scrollUntilVisible with centerElement repeats swipes toward
+# the top edge and pulls the notification shade down, and a manual drag
+# that ends near the bottom edge is read as the home gesture and bounces
+# the flow out to the launcher.
 
 # The glance: available, the flow bar, and the month's two totals.
-- assertVisible: "AVAILABLE"
+# The first one waits: the dashboard earns AVAILABLE only after the cold
+# start derives the database key and the first aggregates land, and a
+# plain assert polls for seven seconds — less than that on the CI box.
+- extendedWaitUntil:
+    visible: "AVAILABLE"
+    timeout: 30000
 - assertVisible: "Out this month"
 - assertVisible: "In this month"
 - assertVisible: "Cash flow"
 
 # The chart's own labels prove it rendered with data rather than as an empty
-# frame — three date ticks and the net figure.
-- assertVisible: ".*Oct"
+# frame — three date ticks and the net figure. Ticks are formatted "d MMM"
+# (DashboardScreen), and the window is the last seven days, so the month in
+# them follows the calendar: assert the shape, not a particular month.
+- assertVisible: ".*\\d{1,2} (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)"
 - assertVisible: ".*\\d.*"
 
-# The budget rings, in a carousel.
+# The budget rings, in a carousel. The section header can sit at the fold
+# with the row itself still below it — the list scrolls down to the card
+# first (a horizontal swipe on an off-screen row does nothing), and the
+# order within the row follows the data, so Grocery is scrolled to too.
 - assertVisible: "All budgets"
+- scrollUntilVisible:
+    element:
+      text: "Food & Dining"
+    direction: DOWN
+    centerElement: true
 - assertVisible: "Food & Dining"
 - assertVisible: "of ₹8,000"
+- scrollUntilVisible:
+    element:
+      text: "Grocery"
+    direction: RIGHT
+    centerElement: true
 - assertVisible: "Grocery"
 
 # Subscriptions, and what they cost a month.

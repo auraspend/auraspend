@@ -5,6 +5,7 @@ import com.awbuilds.auraspend.core.boundary
 import com.awbuilds.auraspend.core.boundaryOrNull
 import com.awbuilds.auraspend.ui.core.UiError
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.awbuilds.auraspend.domain.model.Budget
@@ -18,14 +19,67 @@ import kotlinx.coroutines.launch
 import java.time.LocalDateTime
 
 class BudgetViewModel(
-    private val repository: TransactionRepository
+    private val repository: TransactionRepository,
+    // The add-sheet form (category, amount, period, visibility) is written
+    // back to this handle on every change, so a process death mid-form does
+    // not lose what the user typed. The default keeps direct construction
+    // (tests) working without a handle.
+    private val savedStateHandle: SavedStateHandle = SavedStateHandle()
 ) : ViewModel() {
 
-    private val _state = MutableStateFlow(BudgetViewState())
+    private val _state = MutableStateFlow(
+        // Start from the view-state defaults, then overlay whatever a previous
+        // process saved. Budgets/categories lists are re-read by loadBudgets.
+        BudgetViewState().let { defaults ->
+            defaults.copy(
+                selectedCategoryId = savedStateHandle.get<String>(KEY_SELECTED_CATEGORY)
+                    ?: defaults.selectedCategoryId,
+                limitAmount = savedStateHandle.get<String>(KEY_LIMIT_AMOUNT)
+                    ?: defaults.limitAmount,
+                selectedPeriod = savedStateHandle.get<String>(KEY_SELECTED_PERIOD)
+                    ?.let { name -> BudgetPeriod.entries.firstOrNull { it.name == name } }
+                    ?: defaults.selectedPeriod,
+                isAdding = savedStateHandle.get<Boolean>(KEY_IS_ADDING)
+                    ?: defaults.isAdding,
+            )
+        }
+    )
     val state: StateFlow<BudgetViewState> = _state.asStateFlow()
 
     /** The live aggregate collector, restarted by a retry or a delete. */
     private var loadJob: Job? = null
+
+    init {
+        // Persist only the form fields (the projection keeps list/tick
+        // emissions from rewriting the handle), so the sheet reopens with the
+        // half-built budget after process death.
+        viewModelScope.launch {
+            _state
+                .map { s ->
+                    BudgetForm(
+                        categoryId = s.selectedCategoryId,
+                        amount = s.limitAmount,
+                        period = s.selectedPeriod.name,
+                        isAdding = s.isAdding,
+                    )
+                }
+                .distinctUntilChanged()
+                .collect { form ->
+                    savedStateHandle[KEY_SELECTED_CATEGORY] = form.categoryId
+                    savedStateHandle[KEY_LIMIT_AMOUNT] = form.amount
+                    savedStateHandle[KEY_SELECTED_PERIOD] = form.period
+                    savedStateHandle[KEY_IS_ADDING] = form.isAdding
+                }
+        }
+    }
+
+    /** Form fields that must survive process death, projected for change detection. */
+    private data class BudgetForm(
+        val categoryId: String,
+        val amount: String,
+        val period: String,
+        val isAdding: Boolean,
+    )
 
     fun handleIntent(intent: BudgetViewIntent) {
         when (intent) {
@@ -203,3 +257,10 @@ class BudgetViewModel(
 }
 
 private const val TAG = "BudgetViewModel"
+
+// SavedStateHandle keys for the add-sheet form. Prefixed so they can never
+// collide with any navigation argument carried in the entry's default args.
+private const val KEY_SELECTED_CATEGORY = "budget.form.category"
+private const val KEY_LIMIT_AMOUNT = "budget.form.amount"
+private const val KEY_SELECTED_PERIOD = "budget.form.period"
+private const val KEY_IS_ADDING = "budget.form.is_adding"

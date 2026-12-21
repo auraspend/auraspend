@@ -1,5 +1,6 @@
 package com.awbuilds.auraspend.ui.transaction
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.paging.PagingData
@@ -47,12 +48,49 @@ import kotlinx.coroutines.launch
 class TransactionListViewModel(
     private val repository: TransactionRepository,
     initialCategoryId: String? = null,
-    initialQuery: String = ""
+    initialQuery: String = "",
+    // Round-tripped through the NavBackStackEntry so the filter the user built
+    // (query, chips, month, sort) is still there after process death. The
+    // default keeps direct construction (tests) working without a handle.
+    private val savedStateHandle: SavedStateHandle = SavedStateHandle()
 ) : ViewModel() {
 
     private val _filter = MutableStateFlow(
-        TransactionFilter(query = initialQuery, categoryId = initialCategoryId)
+        TransactionFilter(
+            query = savedStateHandle.get<String>(KEY_QUERY) ?: initialQuery,
+            type = savedStateHandle.get<String>(KEY_TYPE)
+                ?.takeIf { it.isNotEmpty() }
+                ?.let { name -> TransactionType.entries.firstOrNull { it.name == name } },
+            // The handle stores "" for "the user cleared the category"; an absent
+            // key means "never touched", which falls back to the navigation
+            // argument. `contains` is what tells those two apart.
+            categoryId = if (savedStateHandle.contains(KEY_CATEGORY)) {
+                savedStateHandle.get<String>(KEY_CATEGORY)?.takeIf { it.isNotEmpty() }
+            } else {
+                initialCategoryId
+            },
+            month = savedStateHandle.get<String>(KEY_MONTH)
+                ?.let { raw -> runCatching { YearMonth.parse(raw) }.getOrNull() }
+                ?: YearMonth.now(),
+            sortAscending = savedStateHandle.get<Boolean>(KEY_SORT) ?: false,
+        )
     )
+
+    init {
+        // Every filter change lands in the handle, so the next process-death
+        // restore reads back exactly what the chips show. Under the unconfined
+        // test dispatcher this collector runs synchronously, which the
+        // round-trip test relies on.
+        viewModelScope.launch {
+            _filter.collect { filter ->
+                savedStateHandle[KEY_QUERY] = filter.query
+                savedStateHandle[KEY_TYPE] = filter.type?.name.orEmpty()
+                savedStateHandle[KEY_CATEGORY] = filter.categoryId.orEmpty()
+                savedStateHandle[KEY_MONTH] = filter.month.toString()
+                savedStateHandle[KEY_SORT] = filter.sortAscending
+            }
+        }
+    }
 
     /** Current filter for the chips/segmented control (updates immediately). */
     val filter: StateFlow<TransactionFilter> = _filter.asStateFlow()
@@ -157,5 +195,13 @@ class TransactionListViewModel(
         const val TAG = "TransactionList"
         const val QUERY_DEBOUNCE_MS = 250L
         const val SUMMARY_STOP_TIMEOUT_MS = 5_000L
+
+        // SavedStateHandle keys. Prefixed so they can never collide with the
+        // navigation arguments (categoryId, query) that arrive in DEFAULT_ARGS.
+        const val KEY_QUERY = "transaction_list.filter.query"
+        const val KEY_TYPE = "transaction_list.filter.type"
+        const val KEY_CATEGORY = "transaction_list.filter.category"
+        const val KEY_MONTH = "transaction_list.filter.month"
+        const val KEY_SORT = "transaction_list.filter.sort"
     }
 }

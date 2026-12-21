@@ -10,6 +10,23 @@ internal APIs.
 
 ## [Unreleased]
 
+### Added
+
+- **State survives process death** — the Activity list filter (search query,
+  type/category chips, month, sort), the SMS review screen's manual-entry
+  draft and the budget add sheet's half-built form are now written to a
+  `SavedStateHandle` scoped to the navigation entry, so switching back to the
+  app after the system reclaimed it restores exactly what was on screen. The
+  Analytics period picker uses `rememberSaveable` for the same reason.
+- **Encrypted Drive backup** — every new backup to Google Drive is now wrapped
+  in a password-derived envelope (PBKDF2-HMAC-SHA256, 600k iterations, AES-GCM)
+  before upload. The password is typed at backup and at restore and is never
+  stored; a forgotten password means the backup cannot be opened, which the
+  dialog states up front. Backups made before this change are plain JSON and
+  still restore without a password — restore detects the envelope and prompts
+  only when it must. The privacy page's "not encrypted" disclosures are
+  updated to match.
+
 ## [0.1.99] — 2026-11-06
 
 ### Added

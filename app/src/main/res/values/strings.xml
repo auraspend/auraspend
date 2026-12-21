@@ -163,7 +163,7 @@
     <string name="settings_import_csv">Import from CSV</string>
     <string name="settings_import_csv_subtitle">Restore transactions from a CSV file</string>
     <string name="settings_drive_backup">Back up to Google Drive</string>
-    <string name="settings_drive_backup_subtitle">Save a copy of your data to your Google Drive</string>
+    <string name="settings_drive_backup_subtitle">Save an encrypted copy of your data to your Google Drive</string>
     <string name="settings_drive_restore">Restore from Google Drive</string>
     <string name="settings_drive_restore_subtitle">Replace everything on this device with a backup</string>
     <string name="settings_drive_backup_success">Backup saved to Google Drive.</string>
@@ -171,6 +171,15 @@
     <string name="settings_drive_restore_confirm_title">Restore from Google Drive?</string>
     <string name="settings_drive_restore_confirm_message">This replaces all transactions, budgets, subscriptions, goals and categories on this device with the backup in your Google Drive. This cannot be undone.</string>
     <string name="action_restore">Restore</string>
+    <string name="backup_password_title">Encrypt this backup</string>
+    <string name="backup_password_message">Choose a password for the backup file. You will need the same password to restore it — it cannot be recovered if you forget it.</string>
+    <string name="backup_password_label">Password</string>
+    <string name="backup_password_confirm_label">Confirm password</string>
+    <string name="backup_password_mismatch">The passwords do not match</string>
+    <string name="backup_password_too_short">Use at least 8 characters</string>
+    <string name="restore_password_title">Encrypted backup</string>
+    <string name="restore_password_message">This backup is protected with a password. Enter the password it was created with.</string>
+    <string name="restore_password_wrong">Wrong password. The backup was not restored.</string>
     <string name="settings_money">Money</string>
     <string name="settings_currency">Currency</string>
     <string name="settings_currency_device_default">Matching your device</string>

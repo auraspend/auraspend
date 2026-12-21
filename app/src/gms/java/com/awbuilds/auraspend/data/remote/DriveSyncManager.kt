@@ -55,8 +55,9 @@ class DriveSyncManager(private val context: Context) {
     /**
      * Note on placement: the backup is written to the user's Drive root, not to
      * the hidden `appDataFolder`. That is deliberate and documented — the privacy
-     * page states plainly that the backup is unencrypted JSON in the user's own
-     * Drive, and `drive.file` only ever grants access to files this app created.
+     * page states plainly that the backup is password-encrypted JSON in the
+     * user's own Drive, and `drive.file` only ever grants access to files this
+     * app created.
      * Moving it into `appDataFolder` would make it invisible to the user, which is
      * a privacy *and* copy change (and would need its own owner decision), not a
      * tidy-up.
