@@ -62,7 +62,12 @@ tags:
 # the flow out to the launcher.
 
 # The glance: available, the flow bar, and the month's two totals.
-- assertVisible: "AVAILABLE"
+# The first one waits: the dashboard earns AVAILABLE only after the cold
+# start derives the database key and the first aggregates land, and a
+# plain assert polls for seven seconds — less than that on the CI box.
+- extendedWaitUntil:
+    visible: "AVAILABLE"
+    timeout: 30000
 - assertVisible: "Out this month"
 - assertVisible: "In this month"
 - assertVisible: "Cash flow"

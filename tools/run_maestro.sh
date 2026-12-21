@@ -223,17 +223,25 @@ FOCUS="$(adb -s "$DEVICE" shell dumpsys window 2>/dev/null | grep 'mCurrentFocus
 case "$FOCUS" in
   *"$PKG"*)
     # App up. One more truth the flows lean on: the seeded hero. Every
-    # flow's first Home assert is AVAILABLE — if it is missing here, the
-    # suite is explained before it starts, and the visible texts say what
-    # is there instead. Silent when the hero is present (annotations are
-    # capped per level).
-    hero="$(adb -s "$DEVICE" shell uiautomator dump /sdcard/hierarchy.xml >/dev/null 2>&1 \
-      && adb -s "$DEVICE" shell cat /sdcard/hierarchy.xml 2>/dev/null \
-      | grep -oE '(text|content-desc)="[^"]+"' | grep -v '=""' \
-      | sort -u | head -24 | tr '\n' ' ' | cut -c1-600)"
+    # flow's first Home assert is AVAILABLE — and the dashboard earns it
+    # only after the cold start derives the database key and the first
+    # aggregates land, which on the CI box can take longer than any fixed
+    # sleep. Poll for it; report the visible texts only when it never
+    # comes (annotations are capped per level).
+    hero=""
+    for _ in $(seq 1 15); do
+      adb -s "$DEVICE" shell uiautomator dump /sdcard/hierarchy.xml >/dev/null 2>&1
+      hero="$(adb -s "$DEVICE" shell cat /sdcard/hierarchy.xml 2>/dev/null \
+        | grep -oE '(text|content-desc)="[^"]+"' | grep -v '=""' \
+        | sort -u | head -24 | tr '\n' ' ' | cut -c1-600)"
+      case "$hero" in
+        *AVAILABLE*) break ;;
+      esac
+      sleep 2
+    done
     case "$hero" in
       *AVAILABLE*) : ;;
-      *) echo "HIERARCHY[suite] HERO MISSING (seed?): ${hero:-none}" ;;
+      *) echo "HIERARCHY[suite] HERO MISSING after ~30s (seed?): ${hero:-none}" ;;
     esac
     ;;
   *)
@@ -271,9 +279,11 @@ for pattern in "${FLOWS[@]}"; do
     # the first tap) or at second forty (mid-scroll).
     FOCUS_LOG="$(mktemp)"
     FLOW_LOG="$(mktemp)"
-    ( for i in $(seq 1 400); do
-        adb -s "$DEVICE" shell dumpsys window 2>/dev/null | grep 'mCurrentFocus' | head -1 | cut -c1-110 | sed "s/^ *mCurrentFocus=Window{[^ ]* [^ ]* //; s/^/$i /"
-        sleep 1
+    # 2 s, not 1: the poller must not become the load that slows the
+    # cold start it is watching.
+    ( for i in $(seq 1 200); do
+        adb -s "$DEVICE" shell dumpsys window 2>/dev/null | grep 'mCurrentFocus' | head -1 | cut -c1-110 | sed "s/^ *mCurrentFocus=Window{[^ ]* [^ ]* //; s/^/$((i*2)) /"
+        sleep 2
       done ) > "$FOCUS_LOG" 2>/dev/null &
     POLL_PID=$!
     if run_maestro "$f"; then
