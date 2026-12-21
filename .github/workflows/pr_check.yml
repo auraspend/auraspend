@@ -393,9 +393,9 @@ jobs:
             echo "::notice::[maestro] waiting up to 60s for the device"
             timeout 60 adb wait-for-device || { echo "::error::[maestro] no device visible to adb within 60s"; adb devices; exit 1; }
             adb devices
-            timeout 300 adb install -r app/build/outputs/apk/dev/debug/app-dev-debug.apk || { echo "::error::[maestro] dev APK install failed (rc=$?; 124 = timed out)"; adb devices; exit 1; }
+            out=$(timeout 300 adb install -r app/build/outputs/apk/dev/debug/app-dev-debug.apk 2>&1) || { echo "::error::[maestro] dev APK install failed: $(printf '%s' "$out" | tr '\n' '|' | tail -c 700) | devices: $(adb devices | tail -n +2 | tr '\n' ' ')"; exit 1; }
             echo "::notice::[maestro] dev APK installed"
-            timeout 300 adb install -r app/build/outputs/apk/androidTest/dev/debug/app-dev-debug-androidTest.apk || { echo "::error::[maestro] androidTest APK install failed (rc=$?; 124 = timed out)"; adb devices; exit 1; }
+            out=$(timeout 300 adb install -r app/build/outputs/apk/androidTest/dev/debug/app-dev-debug-androidTest.apk 2>&1) || { echo "::error::[maestro] androidTest APK install failed: $(printf '%s' "$out" | tr '\n' '|' | tail -c 700) | devices: $(adb devices | tail -n +2 | tr '\n' ' ')"; exit 1; }
             echo "::notice::[maestro] androidTest APK installed; running suite"
             ./tools/ci_maestro.sh
 
@@ -440,11 +440,13 @@ jobs:
       # Every step opens with a notice: the previous run of this job failed
       # with a bare "exit code 1" and no annotation, so the first line of
       # each step is the only way to tell from here which one died.
+      # The package id must match the build job exactly: platforms;android-37
+      # (no .0) does not exist and sdkmanager exits 1.
       - name: Install Android SDK packages
         run: |
           echo "::notice::[baseline] installing SDK packages"
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platform-tools" "platforms;android-37" "build-tools;36.0.0" || { echo "::error::[baseline] sdkmanager failed"; exit 1; }
+          out=$("$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" "build-tools;36.0.0" 2>&1) || { echo "::error::[baseline] sdkmanager failed: $(printf '%s' "$out" | tr '\n' '|' | tail -c 700)"; exit 1; }
 
       - name: Regenerate the baseline from the current tree
         run: |
