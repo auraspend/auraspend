@@ -143,7 +143,11 @@ run_maestro() {
   local -a args=(test)
   [[ -n "$DEVICE" ]] && args+=(--device "$DEVICE")
   for t in "${TAGS[@]+"${TAGS[@]}"}"; do args+=(--include-tags "$t"); done
-  maestro "${args[@]}" "$@"
+  # Tee so a failure can quote Maestro's own command trace: the focus
+  # timeline says the app left at t18s, the trace says which command was
+  # running there.
+  maestro "${args[@]}" "$@" 2>&1 | tee "$FLOW_LOG"
+  return "${PIPESTATUS[0]}"
 }
 
 # ── 1. A clean install ─────────────────────────────────────────────────────
@@ -252,6 +256,7 @@ for pattern in "${FLOWS[@]}"; do
     # there is no way to tell whether the app left at second two (before
     # the first tap) or at second forty (mid-scroll).
     FOCUS_LOG="$(mktemp)"
+    FLOW_LOG="$(mktemp)"
     ( for i in $(seq 1 400); do
         adb -s "$DEVICE" shell dumpsys window 2>/dev/null | grep 'mCurrentFocus' | head -1 | cut -c1-110 | sed "s/^ *mCurrentFocus=Window{[^ ]* [^ ]* //; s/^/$i /"
         sleep 1
@@ -261,7 +266,7 @@ for pattern in "${FLOWS[@]}"; do
       PASSED+=("$name")
       kill "$POLL_PID" 2>/dev/null
       wait "$POLL_PID" 2>/dev/null
-      rm -f "$FOCUS_LOG"
+      rm -f "$FOCUS_LOG" "$FLOW_LOG"
     else
       FAILED=1
       kill "$POLL_PID" 2>/dev/null
@@ -277,7 +282,11 @@ for pattern in "${FLOWS[@]}"; do
       # focus window. A single-state timeline prints nothing.
       timeline="$(awk '{t=$1; $1=""; sub(/^ /,""); if ($0!=prev) {printf "t%ss=%.90s; ", t, $0; prev=$0; n++}} END {if (n>=1) printf "\n"}' "$FOCUS_LOG")"
       [[ -n "$timeline" ]] && echo "HIERARCHY[$name] focus-timeline: $timeline"
-      rm -f "$FOCUS_LOG"
+      # Maestro's last commands, one merged line: the exact step that was
+      # running when the focus changed.
+      cmds="$(grep -vE '^\s*$' "$FLOW_LOG" | tail -14 | sed 's/^[[:space:]]*//' | tr '\n' '|' | cut -c1-1500)"
+      [[ -n "$cmds" ]] && echo "HIERARCHY[$name] last-commands: $cmds"
+      rm -f "$FOCUS_LOG" "$FLOW_LOG"
       case "$focus" in
         *"$PKG"*)
           # Ended inside the app: the screen, as distinct visible texts.
